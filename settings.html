@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en" data-time="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Settings – capycoins</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cocoa:#4a2c1d; --soft:#7a5240; --pink:#ffb7c5; --butter:#ffe08a;
+      --sky1:#fff0dc; --sky2:#ffd3c0; --card:rgba(255,255,255,.88);
+      --display:'Chewy','Comic Sans MS',cursive;
+      --body:'Fredoka','Arial Rounded MT Bold','Trebuchet MS',sans-serif;
+    }
+    html[data-time="night"] {
+      --sky1:#2b2350; --sky2:#6b4a7a; --card:rgba(255,244,230,.94);
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; min-height:100vh; font-family:var(--body); color:var(--cocoa);
+      font-size:1.1rem; line-height:1.55;
+      background:radial-gradient(circle at 20% 20%,rgba(255,183,197,.3) 0 2px,transparent 3px) 0 0/46px 46px,
+                 linear-gradient(180deg,var(--sky1),var(--sky2));
+      background-attachment:fixed; transition:background .5s;
+    }
+    html[data-time="night"] body { color:#fff4e6; }
+    .wrap { width:min(100% - 36px,760px); margin:0 auto; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:22px 0; }
+    .logo { font-family:var(--display); font-size:2.2rem; text-decoration:none; color:inherit; line-height:1; }
+    .logo .b { color:#e8788f; }
+    .back { color:inherit; text-decoration:none; border-bottom:3px dotted transparent; }
+    .back:hover { border-color:var(--pink); }
+    main { padding:26px 0 60px; }
+    h1 { font-family:var(--display); font-weight:400; font-size:clamp(2.8rem,7vw,4rem); text-align:center; margin:0 0 26px; }
+    .panel {
+      background:var(--card); border:3px solid var(--cocoa); border-radius:28px;
+      box-shadow:0 7px 0 var(--cocoa); padding:clamp(20px,5vw,34px);
+      display:flex; flex-direction:column; gap:20px;
+    }
+    .setting { display:flex; flex-direction:column; gap:8px; padding-bottom:18px; border-bottom:2px dashed rgba(74,44,29,.22); }
+    .setting:last-child { border-bottom:0; padding-bottom:0; }
+    .setting h2 { margin:0; font-family:var(--display); font-size:1.65rem; font-weight:400; color:var(--cocoa); }
+    .description { margin:0; color:var(--soft); font-size:1rem; }
+    html[data-time="night"] .description { color:#6b4a7a; }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; }
+    button, .button {
+      font:600 1rem var(--body); color:var(--cocoa); cursor:pointer; text-decoration:none;
+      border:3px solid var(--cocoa); border-radius:999px; background:#fff;
+      padding:9px 19px; box-shadow:0 3px 0 var(--cocoa); transition:transform .1s;
+    }
+    button:hover, .button:hover { transform:translateY(-1px); }
+    button:active, .button:active { transform:translateY(2px); box-shadow:0 1px 0 var(--cocoa); }
+    button.primary { background:var(--pink); }
+    button.selected { background:var(--butter); }
+    button:focus-visible, a:focus-visible { outline:4px solid var(--pink); outline-offset:3px; }
+    #accountStatus { margin:0; color:var(--soft); font-size:1rem; overflow-wrap:anywhere; }
+    footer { text-align:center; padding:20px 0 32px; color:var(--soft); font-size:.95rem; }
+    dialog {
+      margin:auto; border:3px solid var(--cocoa); border-radius:26px; padding:26px 28px 22px;
+      background:#fff7ee; color:var(--cocoa); max-width:400px; width:calc(100% - 32px);
+      box-shadow:0 8px 0 var(--cocoa); font-family:var(--body);
+    }
+    dialog::backdrop { background:rgba(74,44,29,.5); }
+    dialog h2 { font-family:var(--display); font-weight:400; font-size:2rem; margin:0 0 4px; }
+    dialog p { margin:0 0 8px; color:var(--soft); font-size:1rem; }
+    dialog label { display:block; font-weight:500; margin:12px 0 4px; font-size:1rem; }
+    dialog input { width:100%; font:inherit; padding:10px 14px; border:3px solid var(--cocoa); border-radius:16px; background:#fff; color:var(--cocoa); }
+    .dialog-row { margin-top:18px; }
+    .linkish { background:none; border:0; box-shadow:none; color:var(--soft); text-decoration:underline dotted; padding:0; margin-top:14px; }
+    .close { position:absolute; right:16px; top:12px; background:none; border:0; box-shadow:none; font-size:1.7rem; padding:0 5px; }
+    @media (max-width:520px) { header { align-items:flex-start; } .actions button { flex:1; } }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+  <script src="supabaseClient.js"></script>
+  <script src="auth.js"></script>
+  <script src="account.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="logo" href="index.html" aria-label="capycoins home"><span>capy</span><span class="b">coins</span></a>
+      <a class="back" href="index.html">← Back to home</a>
+    </header>
+
+    <main>
+      <h1>Settings</h1>
+      <section class="panel" aria-label="Settings">
+        <div class="setting">
+          <h2>Account</h2>
+          <p class="description" id="accountStatus">Checking your account…</p>
+          <div class="actions" id="accountActions">
+            <button class="primary" id="signInButton" type="button">Sign in</button>
+            <button id="signUpButton" type="button">Sign up</button>
+          </div>
+        </div>
+
+        <div class="setting">
+          <h2>Change name</h2>
+          <p class="description">Choose the name other players see.</p>
+          <div class="actions">
+            <button id="changeNameButton" type="button">Change name</button>
+          </div>
+        </div>
+
+        <div class="setting">
+          <h2>Appearance</h2>
+          <p class="description">Choose the look you prefer.</p>
+          <div class="actions" role="group" aria-label="Color mode">
+            <button id="lightButton" type="button">Light</button>
+            <button id="darkButton" type="button">Dark</button>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>made with love, oranges, and warm water · capycoins</footer>
+  </div>
+
+  <dialog id="authDialog" aria-labelledby="authTitle">
+    <button class="close" id="authClose" type="button" aria-label="Close">×</button>
+    <h2 id="authTitle">Sign in</h2>
+    <p id="authSub">Welcome back! Sign in to pick up where you left off.</p>
+    <form id="authForm">
+      <label for="email-input">Email</label>
+      <input id="email-input" type="email" autocomplete="email" required>
+      <label for="password-input">Password</label>
+      <input id="password-input" type="password" autocomplete="current-password" minlength="6" required>
+      <div class="dialog-row"><button class="primary" id="authGo" type="submit">Sign in</button></div>
+    </form>
+    <button class="linkish" id="authSwap" type="button">New here? Create an account</button>
+  </dialog>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const lightButton = document.getElementById('lightButton');
+      const darkButton = document.getElementById('darkButton');
+
+      function setTime(mode) {
+        const value = mode === 'night' ? 'night' : 'day';
+        root.dataset.time = value;
+        lightButton.classList.toggle('selected', value === 'day');
+        darkButton.classList.toggle('selected', value === 'night');
+        lightButton.setAttribute('aria-pressed', String(value === 'day'));
+        darkButton.setAttribute('aria-pressed', String(value === 'night'));
+        try { localStorage.setItem('capycoins_time', value); } catch (_) {}
+      }
+
+      let savedMode = 'day';
+      try { savedMode = localStorage.getItem('capycoins_time') || 'day'; } catch (_) {}
+      setTime(savedMode);
+      lightButton.addEventListener('click', () => setTime('day'));
+      darkButton.addEventListener('click', () => setTime('night'));
+
+      const dialog = document.getElementById('authDialog');
+      let authMode = 'in';
+      let client = null;
+      try { client = window.supabaseClient || null; } catch (_) {}
+      const ready = !!(client && client.auth);
+
+      function setAuthMode(mode) {
+        authMode = mode;
+        const signingIn = mode === 'in';
+        document.getElementById('authTitle').textContent = signingIn ? 'Sign in' : 'Create account';
+        document.getElementById('authSub').textContent = ready
+          ? (signingIn ? 'Welcome back! Sign in to pick up where you left off.' : 'Join to keep your capycoins safe.')
+          : 'Login is not connected yet. Check supabaseClient.js.';
+        document.getElementById('authGo').textContent = signingIn ? 'Sign in' : 'Sign up';
+        document.getElementById('authSwap').textContent = signingIn
+          ? 'New here? Create an account' : 'Already have an account? Sign in';
+        document.getElementById('password-input').autocomplete = signingIn ? 'current-password' : 'new-password';
+      }
+
+      function openAuth(mode) {
+        setAuthMode(mode);
+        if (dialog.showModal) dialog.showModal();
+        else dialog.setAttribute('open', '');
+        document.getElementById('email-input').focus();
+      }
+
+      document.getElementById('signInButton').addEventListener('click', () => openAuth('in'));
+      document.getElementById('signUpButton').addEventListener('click', () => openAuth('up'));
+      document.getElementById('authSwap').addEventListener('click', () => setAuthMode(authMode === 'in' ? 'up' : 'in'));
+      document.getElementById('authClose').addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+
+      document.getElementById('authForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!ready) {
+          alert('Login is not set up yet. Add your Supabase URL and key to supabaseClient.js.');
+          return;
+        }
+        const submit = document.getElementById('authGo');
+        submit.disabled = true;
+        try {
+          if (authMode === 'in') await handleSignIn();
+          else await handleSignUp();
+          dialog.close();
+          await refreshAccount();
+        } catch (error) {
+          alert('Something went wrong: ' + (error?.message || error));
+        } finally {
+          submit.disabled = false;
+        }
+      });
+
+      async function refreshAccount(session) {
+        const account = window.CapyAccount;
+        let user = (account && account.user) || (session && session.user) || null;
+        if (!user && ready) {
+          try {
+            const result = await client.auth.getSession();
+            user = result.data?.session?.user || null;
+          } catch (_) {}
+        }
+        const status = document.getElementById('accountStatus');
+        const actions = document.getElementById('accountActions');
+        actions.replaceChildren();
+
+        if (user) {
+          const username = account?.profile?.username;
+          status.textContent = 'Signed in as ' + (username || user.email || 'your account') + '.';
+          const nameButton = document.createElement('button');
+          nameButton.textContent = 'Change name';
+          nameButton.addEventListener('click', changeName);
+          actions.append(nameButton);
+
+          const signOut = document.createElement('button');
+          signOut.textContent = 'Sign out';
+          signOut.addEventListener('click', async () => {
+            signOut.disabled = true;
+            try {
+              await handleSignOut();
+              await refreshAccount();
+            } catch (error) {
+              alert('Could not sign out: ' + (error?.message || error));
+              signOut.disabled = false;
+            }
+          });
+          actions.append(signOut);
+        } else {
+          status.textContent = 'You are not signed in.';
+          const signIn = document.createElement('button');
+          signIn.className = 'primary';
+          signIn.textContent = 'Sign in';
+          signIn.addEventListener('click', () => openAuth('in'));
+          const signUp = document.createElement('button');
+          signUp.textContent = 'Sign up';
+          signUp.addEventListener('click', () => openAuth('up'));
+          actions.append(signIn, signUp);
+        }
+      }
+
+      async function changeName() {
+        const account = window.CapyAccount;
+        if (!account?.user) {
+          alert('Please sign in before changing your name.');
+          return;
+        }
+        if (typeof account.promptUsername === 'function') {
+          try {
+            await account.promptUsername(false);
+            await refreshAccount();
+          } catch (error) {
+            alert('Could not change your name: ' + (error?.message || error));
+          }
+        } else {
+          alert('The username feature is not available. Check account.js.');
+        }
+      }
+
+      document.getElementById('changeNameButton').addEventListener('click', changeName);
+
+      async function initialize() {
+        if (ready) {
+          try {
+            const result = await client.auth.getSession();
+            await refreshAccount(result.data?.session || null);
+            client.auth.onAuthStateChange((_event, session) => refreshAccount(session));
+          } catch (_) {
+            await refreshAccount();
+          }
+        } else {
+          await refreshAccount();
+        }
+        if (window.CapyAccount && typeof CapyAccount.onChange === 'function') {
+          CapyAccount.onChange(() => refreshAccount());
+        }
+        addEventListener('capy-account', () => refreshAccount());
+      }
+
+      initialize();
+    })();
+  </script>
+</body>
+</html>

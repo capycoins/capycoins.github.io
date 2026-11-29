@@ -89,7 +89,7 @@ dialog .row{margin-top:18px}
 <div class="wrap">
 <header>
  <a class="logo" href="index.html" aria-label="capycoins home"><span>capy</span><span class="b">coins</span></a>
- <nav aria-label="Main"><a href="play.html">Play</a><a href="leaderboard.html">Leaderboard</a><a href="help.html">Help</a><span class="auth" id="auth"><button class="pill" type="button" data-auth="in">Sign in</button><button class="pill fill" type="button" data-auth="up">Sign up</button></span><button class="mode" id="mode" type="button" aria-label="Switch to evening">🌙</button></nav>
+ <nav aria-label="Main"><a href="play.html">Play</a><a href="leaderboard.html">Leaderboard</a><a href="help.html">Help</a><a class="pill" href="settings.html">Settings</a></nav>
 </header>
 </div>
 <main class="wrap">
@@ -190,18 +190,7 @@ addEventListener('pointermove',e=>{const s=document.documentElement.style;s.setP
   try{await (mode==='in'?handleSignIn():handleSignUp());}catch(err){alert('Something went wrong: '+err.message);}
   finally{go.disabled=false;}
  });
- function render(session){
-  const box=$('auth'),A=window.CapyAccount,user=(A&&A.user)||(session&&session.user)||null;
-  if(user){
-   box.textContent='';
-   const name=A&&A.profile&&A.profile.username;
-   const who=document.createElement('span');who.className='who';who.textContent='Hi, '+(name||user.email);who.title=user.email;box.append(who);
-   if(A&&A.supported&&A.profile){const nb=document.createElement('button');nb.className='pill';nb.type='button';nb.textContent=name?'Change name':'Pick a username';nb.addEventListener('click',()=>A.promptUsername(false));box.append(nb);}
-   const out=document.createElement('button');out.className='pill';out.type='button';out.textContent='Sign out';out.addEventListener('click',()=>handleSignOut());box.append(out);
-  }else{
-   box.innerHTML='<button class="pill" type="button" data-auth="in">Sign in</button><button class="pill fill" type="button" data-auth="up">Sign up</button>';
-  }
- }
+ 
  if(ready){
   client.auth.getSession().then(r=>render(r.data&&r.data.session)).catch(()=>{});
   client.auth.onAuthStateChange((_e,s)=>render(s));
