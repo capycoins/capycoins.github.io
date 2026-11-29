@@ -11,7 +11,7 @@
   <style>
     :root {
       --cocoa:#4a2c1d; --soft:#7a5240; --pink:#ffb7c5; --butter:#ffe08a;
-      --sky1:#fff0dc; --sky2:#ffd3c0; --card:rgba(255,255,255,.88);
+      --sky1:#fff0dc; --sky2:#ffdec0; --card:rgba(255,244,230,.94);
       --display:'Chewy','Comic Sans MS',cursive;
       --body:'Fredoka','Arial Rounded MT Bold','Trebuchet MS',sans-serif;
     }
@@ -60,14 +60,14 @@
     footer { text-align:center; padding:20px 0 32px; color:var(--soft); font-size:.95rem; }
     dialog {
       margin:auto; border:3px solid var(--cocoa); border-radius:26px; padding:26px 28px 22px;
-      background:#fff7ee; color:var(--cocoa); max-width:400px; width:calc(100% - 32px);
+      background:#ffffff; color:var(--cocoa); max-width:400px; width:calc(100% - 32px);
       box-shadow:0 8px 0 var(--cocoa); font-family:var(--body);
     }
     dialog::backdrop { background:rgba(74,44,29,.5); }
     dialog h2 { font-family:var(--display); font-weight:400; font-size:2rem; margin:0 0 4px; }
     dialog p { margin:0 0 8px; color:var(--soft); font-size:1rem; }
     dialog label { display:block; font-weight:500; margin:12px 0 4px; font-size:1rem; }
-    dialog input { width:100%; font:inherit; padding:10px 14px; border:3px solid var(--cocoa); border-radius:16px; background:#fff; color:var(--cocoa); }
+    dialog input { width:100%; font:inherit; padding:10px 14px; border:3px solid var(--cocoa); border-radius:16px; background:#ffffff; color:var(--cocoa); }
     .dialog-row { margin-top:18px; }
     .linkish { background:none; border:0; box-shadow:none; color:var(--soft); text-decoration:underline dotted; padding:0; margin-top:14px; }
     .close { position:absolute; right:16px; top:12px; background:none; border:0; box-shadow:none; font-size:1.7rem; padding:0 5px; }
@@ -112,6 +112,87 @@
             <button id="lightButton" type="button">Light</button>
             <button id="darkButton" type="button">Dark</button>
           </div>
+        </div>
+
+        <div class = "setting">
+            <div class="discord-banner">
+            <div class="discord-info">
+              <img src="discord_logo.svg" alt="My Icon" width="64" height="64" />
+              <div class="discord-text">
+                <h3>Join Capycoins Discord</h3>
+                <p>Chat with members, get updates, and share feedback.</p>
+              </div>
+            </div>
+            <a href="https://discord.com/channels/1575395186140512448/1575603021667377263" target="_blank" rel="noopener noreferrer" class="discord-btn">
+              Join Server
+            </a>
+          </div>
+
+          <style>
+            .discord-banner {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 16px;
+              padding: 20px 24px;
+              border-radius: 12px;
+              background: linear-gradient(135deg, #fda13d 0%, #f98530  100%);  /*#404EED*/
+              color: #ffffff;
+              font-family: var(--display);
+              box-shadow: 0 8px 24px rgba(88, 101, 242, 0.25);
+              max-width: 720px;
+            }
+            .discord-info {
+              display: flex;
+              align-items: center;
+              gap: 16px;
+            }
+            .discord-logo {
+              width: 44px;
+              height: 44px;
+              flex-shrink: 0;
+            }
+            .discord-text h3 {
+              margin: 0 0 4px 0;
+              font-size: 1.15rem;
+              font-weight: 700;
+            }
+            .discord-text p {
+              margin: 0;
+              font-size: 0.9rem;
+              opacity: 0.9;
+            }
+            .discord-btn {
+              background-color: #ffffff;
+              color: #fda13d;
+              text-decoration: none;
+              font-weight: 600;
+              font-size: 0.95rem;
+              padding: 10px 20px;
+              border-radius: 8px;
+              white-space: nowrap;
+              transition: transform 0.15s ease, background-color 0.15s ease;
+            }
+            .discord-btn:hover {
+              background-color: #f2f3f5;
+              transform: translateY(-1px);
+            }
+            @media (max-width: 540px) {
+              .discord-banner {
+                flex-direction: column;
+                text-align: center;
+              }
+              .discord-info {
+                flex-direction: column;
+              }
+              .discord-btn {
+                width: 100%;
+                box-sizing: border-box;
+              }
+            }
+          </style>
+
+
         </div>
       </section>
     </main>
