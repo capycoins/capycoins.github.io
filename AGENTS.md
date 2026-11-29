@@ -1,7 +1,7 @@
 # capycoins — Technical Specification
 
-Status: describes the code in this repository at commit `cc7e58c` (branch `main`).
-Database: §8 records the live Supabase schema as dumped on 2026-11-29.
+Status: describes the working tree based on commit `31c957c` (branch `main`), including the sync, spin, and migration hardening changes.
+Database: §8 records the live Supabase schema as dumped on 2026-11-29; `security_hardening.sql` is the bootstrap for a fresh project.
 Audience: engineers or agents who need to change the game, the sync protocol, or the database without breaking existing players.
 
 ---
@@ -14,6 +14,7 @@ capycoins is a static browser arcade hosted on GitHub Pages. Players play small 
 - There are seven games: Capybara Clicker, Capybara Catch, Capybara Dash, Capybara Stack, Capybara Fisher, Whack-A-Capy, and Daily Spin.
 - Playing signed out stores progress in `localStorage` only.
 - Signing in makes Supabase authoritative. The browser sends *deltas* to a Postgres RPC; the server validates, rate-limits, and records every claim.
+- Daily Spin is server-owned for signed-in players: the browser requests a spin, Postgres picks and records the prize.
 - There is no build step, bundler, package manager, or server-side rendering. HTML, CSS, and JavaScript are served as-is.
 
 The site is deliberately cozy and playful. Preserve the visual language (cream cards, cocoa borders, Chewy/Fredoka fonts, capybara art) when changing pages.
@@ -72,13 +73,13 @@ The Supabase **publishable** key in `supabaseClient.js` is public by design. Nev
 | `games/capybara_stack.html` | Orange stacker, 6–15¢ per orange plus bonuses |
 | `games/capybara_fisher.html` | Fishing and inventory selling, 5–1000¢ loot |
 | `games/whack_a_capy.html` | 60-second whack game, combo scoring, bombs |
-| `games/capybara_spin.html` | Daily prize wheel, 3–15 capycoins once per local day |
-| `account.js` | Local wallet, Supabase profile, claim/sync protocol, username dialog |
-| `auth.js` | Sign-up, sign-in, sign-out wrappers |
-| `supabaseClient.js` | Supabase URL, publishable key, client options |
+| `games/capybara_spin.html` | Daily prize wheel, 3–15 capycoins; signed-in prizes are chosen by the server |
+| `account.js` | Local wallet, Supabase profile, claim/sync protocol, cross-tab lock, username dialog, server-confirmed sign-out |
+| `auth.js` | `window` sign-up, sign-in, and sign-out helpers; each returns a success boolean |
+| `supabaseClient.js` | Supabase URL, publishable key, client options; throws if the SDK is missing |
 | `format.js` | `CapyFormat.cc()` compact amounts and `CapyFormat.exact()` full amounts |
 | `theme.js` | Day/night theme from `capycoins_time`, applied before paint |
-| `security_hardening.sql` | Idempotent Supabase migration: tables, RLS, grants, RPC, audit |
+| `security_hardening.sql` | Idempotent Supabase bootstrap: tables, constraints, RLS, grants, trigger, RPC, audit |
 | `SECURITY.md` | Deployment order, threat model, operational queries |
 | `readme.md` | Player-facing project summary |
 | `schema.json` | Untracked snapshot of the live database (tables, policies, grants, functions). Not used at runtime. |
@@ -106,6 +107,8 @@ Canonical script order on authenticated pages:
 
 Game pages use `../` paths and omit `auth.js`. They load `account.js` with `data-prompt="false"` so a game never opens the username dialog. `leaderboard.html` also uses `data-prompt="false"`.
 
+`auth.js` attaches `window.handleSignIn`, `window.handleSignUp`, and `window.handleSignOut`. Each catches network errors, alerts on failure, and returns `true` or `false`. `account.js` wraps `handleSignOut` so pending progress must be acknowledged before the session is destroyed.
+
 Page-specific behavior:
 
 - `index.html`: inline theme toggle; auth dialog calls `handleSignIn` / `handleSignUp`; displays local wallet total and signed-in username.
@@ -113,6 +116,7 @@ Page-specific behavior:
 - `leaderboard.html`: calls `CapyAccount.syncNow()` first when signed in, then `get_leaderboard({ max_rows: 50 })`; refreshes every 60 seconds while visible.
 - `help.html`: no Supabase scripts; static rules.
 - Game pages: inline game loop first, then shared scripts at the bottom. The game writes to `localStorage` through its own `addCents()`; `account.js` observes the wallet and syncs later.
+- `games/capybara_spin.html`: signed-out spins are local; signed-in spins call `CapyAccount.syncNow()` and animate to the server-returned prize. The button stays disabled until the account session check finishes. A `prize: 0` marker means a server spin is awaiting confirmation.
 
 Theme handling:
 
@@ -141,7 +145,8 @@ Key: `capycoins_wallet_v1`
   "clicks": 42,
   "best": 7,
   "days": { "2026-11-28": 500, "2026-11-27": 11845 },
-  "games": { "clicker": 500, "catch": 11845 }
+  "games": { "clicker": 500, "catch": 11845 },
+  "_lastAppliedClaim": "uuid"
 }
 ```
 
@@ -149,9 +154,10 @@ Key: `capycoins_wallet_v1`
 |---|---|
 | `total` | Current balance in cents |
 | `clicks` | Lifetime clicks counted locally |
-| `best` | Best clicks per second observed locally |
+| `best` | Best clicks per second observed locally; capped at 25 |
 | `days` | Local-date (`YYYY-MM-DD`) → cents earned that day; pruned to 60 keys |
 | `games` | Game key → lifetime cents earned in that game |
+| `_lastAppliedClaim` | UUID of the last server claim whose snapshot was written; makes recovery after a crash idempotent. Transient: games rebuild the wallet without it. |
 
 Legacy key: `capycoins_clicker_v1` with shape `{ cents, clicks, best }`. Every reader falls back to it if the v1 wallet is absent, mapping `cents` to `total` and to `games.clicker`.
 
@@ -159,7 +165,7 @@ Legacy key: `capycoins_clicker_v1` with shape `{ cents, clicks, best }`. Every r
 
 | Key | Shape | Written by |
 |---|---|---|
-| `capycoins_spin_v1` | `{ last: "YYYY-MM-DD", prize: number }` | Daily Spin |
+| `capycoins_spin_v1` | `{ last: "YYYY-MM-DD", prize: cents }`; `prize: 0` means a signed-in spin is awaiting server confirmation. Older clients stored capycoins and are converted on read. | Daily Spin |
 | `capy_stack_best` | integer string | Capybara Stack |
 | `capycoins_dash_best` | integer string | Capybara Dash |
 | `capycoins_catch_best` | integer string | Capybara Catch |
@@ -170,6 +176,7 @@ Legacy key: `capycoins_clicker_v1` with shape `{ cents, clicks, best }`. Every r
 | `capycoins-auth` | Supabase session (managed by SDK) | `supabaseClient.js` |
 | `capycoins_clicker_check`, `capycoins_clicker_lock` | timestamps | Clicker macro check |
 | `capycoins_sync_v1` | sync metadata, see below | `account.js` |
+| `capycoins_sync_lock_v1:<uid>` | `{ token, expires }` fallback cross-tab lease | `account.js` when Web Locks is unavailable |
 
 ### 5.3 Sync metadata
 
@@ -177,7 +184,7 @@ Key: `capycoins_sync_v1`
 
 ```json
 {
-  "v": 3,
+  "v": 4,
   "uid": "uuid",
   "base": 12345,
   "clicks": 42,
@@ -196,6 +203,8 @@ Key: `capycoins_sync_v1`
 
 `base`, `clicks`, `days`, `games`, and `stats` are the parts of the local cache the server has already acknowledged. Anything above them is new and is sent as a delta. `pending` is an unacknowledged claim kept until the server returns a snapshot.
 
+`stats` is the server baseline for best scores and counters. On a game page it stays at the claim-time snapshot because the running game holds its own in-memory copy. When a spin is requested, `pending.progress.games.spin` is the sentinel `1`, never a prize.
+
 `account.js` resets the local wallet and game keys when `meta.uid` differs from the signed-in user, so progress never leaks between accounts on a shared device.
 
 ---
@@ -206,8 +215,10 @@ Auth is email + password through Supabase:
 
 - Sign-up: `supabaseClient.auth.signUp({ email, password, options: { emailRedirectTo: new URL('index.html', window.location.href).href } })`.
 - Sign-in: `signInWithPassword`, then redirect to `play.html`.
-- Sign-out: `signOut`, then redirect to `index.html`.
+- Sign-out: sync first, then `signOut`, then redirect to `index.html`. If the sync is not acknowledged, `account.js` keeps the session and local state and asks the player to retry.
 - Client options: PKCE flow, persisted session, auto-refresh, URL session detection, storage key `capycoins-auth`.
+
+`auth.js` exposes the helpers on `window` and returns a boolean. `account.js` wraps `window.handleSignOut` after load; the wrapper only clears the local wallet, sync metadata, and game keys after both the sync and the Supabase sign-out succeed.
 
 There is no password-reset flow and no profile page.
 
@@ -217,7 +228,7 @@ On sign-in, `account.js`:
 2. Runs a sync.
 3. If the profile has no username and the page did not opt out with `data-prompt="false"`, opens the username dialog once per browser session (`sessionStorage.capy_asked`).
 
-Username rules in the client: `^[A-Za-z0-9_]{3,16}$`. The dialog handles Supabase error codes `23505` (taken) and `23514` (invalid). The live database enforces both (unique index on `lower(username)`, check constraint); the repo migration does not (see §14).
+Username rules in the client: `^[A-Za-z0-9_]{3,16}$`. The dialog handles Supabase error codes `23505` (taken) and `23514` (invalid). The live database and `security_hardening.sql` both enforce the check constraint and the unique index on `lower(username)`.
 
 Public API on `window.CapyAccount`:
 
@@ -230,8 +241,9 @@ Public API on `window.CapyAccount`:
 | `status` | `"signed-out"`, `"syncing"`, `"saved"`, `"error"` |
 | `lastSync` | ISO timestamp of last successful sync |
 | `onChange(cb)` | Register a listener |
-| `syncNow()` | Force a sync |
+| `syncNow()` | Force a sync; resolves `{ ok, applied, snapshot }` or `{ ok: false, reason \| error }` |
 | `promptUsername(first)` | Open the username dialog |
+| `utcDay(date?)` | `YYYY-MM-DD` UTC date, used by Daily Spin |
 
 Events:
 
@@ -242,7 +254,9 @@ Events:
 
 Games work normally and write to `localStorage`. `account.js` marks the account as ready and leaves progress local; it still initializes auth listeners and polling.
 
-**Important:** anonymous/local progress is **not** imported into a newly signed-in account. On the first sync for a user, `account.js` sets the current local values as the baseline, so balance, click and per-game deltas are zero; absolute values (best scores, whack best/streak, spin state) are still sent. The local wallet is then replaced by the server snapshot. This prevents a user from manufacturing a local balance and attaching it to an account. The help page currently says the opposite; see §14.
+**Important:** anonymous/local progress is **not** imported into a newly signed-in account. On the first sync for a user, `account.js` sets the current local values as the baseline, so balance, click and per-game deltas are zero; absolute values (best scores, whack best/streak) are still sent. Daily Spin is the exception: a local spin does not transfer; a signed-in spin is a fresh server request. The local wallet is then replaced by the server snapshot. This prevents a user from manufacturing a local balance and attaching it to an account. The help page currently says the opposite; see §14.
+
+A local `capycoins_spin_v1` entry with `prize: 0` blocks signed-out spinning until the same account signs back in and confirms the pending request. This prevents a player from taking a local prize while a server spin is still unconfirmed.
 
 ---
 
@@ -256,7 +270,9 @@ Games work normally and write to `localStorage`. `account.js` marks the account 
 - Immediately after sign-in / session restore.
 - Manually from `CapyAccount.syncNow()`, including from the leaderboard page.
 
-Only one sync runs at a time (`syncing` flag).
+Only one sync runs at a time per tab (`syncPromise`). Across tabs, `account.js` takes an exclusive Web Lock named `capycoins-sync:<uid>`. Browsers without Web Locks fall back to a `localStorage` lease (`capycoins_sync_lock_v1:<uid>`, 60-second TTL, 15-second heartbeat) with token verification and a settle delay; that fallback reduces races but is weaker than Web Locks.
+
+After each acknowledged claim, `syncLocked` checks for progress that arrived while the RPC was in flight and runs up to three passes. If progress is still changing after three passes, `syncNow()` returns `{ ok: false, reason: "progress-still-changing" }`; the pending claim stays for the next attempt.
 
 ### 7.2 Claim construction
 
@@ -279,10 +295,10 @@ Only one sync runs at a time (`syncing` flag).
 
 Stats rules:
 
-- `stack`, `dash`, `catch`: send absolute `best`.
-- `whack`: send `rounds` and `whacks` deltas, absolute `best` and `streak`.
+- `stack`, `dash`, `catch`: send absolute `best`, capped at 1,000,000.
+- `whack`: send `rounds` and `whacks` deltas, absolute `best` (max 1,000,000) and `streak` (max 10,000).
 - `fisher`: send `caught` delta and signed per-item `inv` deltas. Items sold locally disappear, so the delta is computed over the union of local and baseline keys.
-- `spin`: send absolute `{ last, prize }`.
+- `spin`: no prize is sent. `account.js` drops any `games.spin` delta, then sets `games.spin = 1` only when the local spin day is newer than the server baseline. This sentinel asks the RPC to spin; Postgres chooses the prize.
 
 The pending claim is written to `capycoins_sync_v1` **before** the RPC. If the response is lost, the retry reuses the same UUID; the database recognizes it and returns the current snapshot instead of paying twice.
 
@@ -324,16 +340,22 @@ The RPC returns a snapshot:
 2. Add any local increase over the claim-time snapshot (`wallet - pending.wallet`).
 3. Write `total = snapshot.total_cents + max(0, currentLocal.total - claimTime.total)`.
 4. Write `clicks` the same way.
-5. Write `best = max(local best, snapshot.best_cps)`.
+5. Write `best = min(25, max(local best, snapshot.best_cps))`.
 6. Prune `days` to the newest 60 keys.
-7. Hydrate game stats:
-   - `spin` is always hydrated because the spin page reads it live.
-   - On non-game pages, `stack`, `dash`, `catch` take the higher best; `whack` takes maxima for rounds, whacks, best and streak; `fisher` is replaced with the server bag.
+7. Write `_lastAppliedClaim = claim id`. If the wallet already carries this marker, skip the wallet write and stat hydration so a crash between the wallet write and the metadata write is harmless.
+8. Hydrate the spin cache:
+   - If the local spin changed while the RPC was in flight, keep the local request marker; its prize is still untrusted.
+   - Otherwise use the server `game_stats.spin`.
+   - If the server has no spin, remove the key.
+9. On non-game pages, merge other stats while preserving changes made after the claim snapshot:
+   - `stack`, `dash`, `catch` take the higher of current and server best.
+   - `whack` takes server totals plus post-claim counter deltas, and maxima for `best` and `streak`.
+   - `fisher` takes the server bag plus signed post-claim inventory deltas; `caught` adds the post-claim delta.
    - On game pages, those stats are left alone because the running game holds its own in-memory copy.
-8. Update meta baselines to the server snapshot. On game pages, the stats baseline stays what the device sent.
-9. Emit `capy-wallet-changed` and `capy-account`.
+10. Update meta baselines to the server snapshot. On game pages, the stats baseline stays the claim-time snapshot; the spin baseline is always the server value.
+11. Emit `capy-wallet-changed` and `capy-account`.
 
-A successful sync sets `status = "saved"` and `lastSig` to the current local signature. An error sets `status = "error"` and leaves the pending claim in place for the next attempt.
+A successful sync sets `status = "saved"` and `lastSig` to the current local signature, and resolves `{ ok: true, applied: true, snapshot }`. If another tab acknowledged the same claim first, this tab resolves `{ ok: true, applied: false, snapshot }` without applying it again. An error sets `status = "error"`, leaves the pending claim in place, and resolves `{ ok: false, error }`.
 
 ### 7.5 Multi-device behavior
 
@@ -342,6 +364,8 @@ A successful sync sets `status = "saved"` and `lastSig` to the current local sig
 - `days` and `games` are accumulated server-side.
 - `game_stats` bests are maxima; counters are accumulated.
 - A second device sees the server snapshot after its first sync. If both devices play concurrently, both sets of deltas are added.
+- Tabs on the same device serialize through the Web Lock (or the localStorage lease). A tab that loses the claim race returns the snapshot without applying it twice.
+- Sign-out is refused until `syncNow()` reports `ok`, so a pending claim is never discarded by clearing local state.
 
 ---
 
@@ -349,7 +373,7 @@ A successful sync sets `status = "saved"` and `lastSig` to the current local sig
 
 The canonical migration is `security_hardening.sql`. It is idempotent and safe to re-run.
 
-§8.1–8.3 describe the **live** Supabase database, dumped on 2026-11-29. Where the migration differs, the live value is shown and the gap is noted; the live database is authoritative for the deployed site, the migration for a fresh project.
+§8.1–8.3 describe the **live** Supabase database dumped on 2026-11-29 and the migration in this tree. Where they still differ, both values are noted; the live database is authoritative for the deployed site, and `security_hardening.sql` is the bootstrap for a fresh project.
 
 ### 8.1 Tables
 
@@ -360,14 +384,14 @@ All columns are `not null` except `username`.
 | Column | Live type | Default | Notes |
 |---|---|---|---|
 | `id` | uuid | — | PK; FK `auth.users(id)` on delete cascade |
-| `username` | text | — | Nullable; live enforces `username_format` (`^[A-Za-z0-9_]{3,16}$`) and unique index `profiles_username_key` on `lower(username)`. The migration creates neither. |
-| `total_cents` | bigint | 0 | Live check `total_cents >= 0`; not in the migration |
-| `created_at` | timestamptz | `now()` | Live only; not in the migration |
-| `updated_at` | timestamptz | `now()` | Live only; not in the migration, and no trigger updates it (§14) |
-| `clicks` | integer | 0 | Live is `integer`; the migration declares `bigint` (§14) |
+| `username` | text | — | Nullable; `username_format` (`^[A-Za-z0-9_]{3,16}$`) and unique index `profiles_username_key` on `lower(username)` exist live and in the migration |
+| `total_cents` | bigint | 0 | `total_cents >= 0` check exists live and in the migration |
+| `created_at` | timestamptz | `now()` | Live and migration |
+| `updated_at` | timestamptz | `now()` | Live and migration; trigger `profiles_set_updated_at` refreshes it on every update |
+| `clicks` | integer | 0 | Live is `integer`; the migration declares `integer` but leaves an existing `bigint` column unchanged (§14) |
 | `best_cps` | integer | 0 | Capped at 25 by the RPC |
 | `game_stats` | jsonb | `'{}'` | Nested stats |
-| `days` | jsonb | `'{}'` | Local-date → cents |
+| `days` | jsonb | `'{}'` | Local-date → cents for the chart |
 | `games` | jsonb | `'{}'` | Game key → cents |
 
 **`public.capycoin_claims`** — audit trail and idempotency ledger.
@@ -400,7 +424,7 @@ Index `capycoin_claims_user_created_idx` on `(user_id, created_at desc)`.
 | `user_id` | uuid | PK part; FK `auth.users(id)` cascade |
 | `spin_day` | date | PK part (UTC date) |
 | `claim_id` | uuid | not null; not unique and not part of the PK |
-| `prize_cents` | integer | not null |
+| `prize_cents` | integer | not null; check `capycoin_spin_prize` allows only `300,400,500,600,800,1000,1200,1500` |
 | `created_at` | timestamptz | not null, default `clock_timestamp()` |
 
 **Legacy tables.** Present and RLS-enabled, unused by current code. Do not add code that depends on them.
@@ -409,11 +433,11 @@ Index `capycoin_claims_user_created_idx` on `(user_id, created_at desc)`.
 - `game_earnings(user_id uuid → profiles, game text, cents bigint not null default 0; PK (user_id, game))`
 - `giveaway_credits(id bigint identity PK, giveaway text not null, user_id uuid → profiles, amount_cents bigint not null check > 0, created_at timestamptz not null default now(), unique (giveaway, user_id))`
 
-No triggers exist in the live database.
+The only trigger in the migration is `profiles_set_updated_at`, which runs `_capy_set_updated_at()` before update on `profiles`.
 
 ### 8.2 RLS and grants
 
-RLS is enabled on all seven tables; none force RLS.
+The live database enables RLS on all seven tables; the migration enables it on the four tables it creates. None force RLS.
 
 Policies:
 
@@ -439,11 +463,12 @@ Live grants:
 ### 8.3 Helper functions
 
 - `_capy_progress_snapshot(uid)` returns the six profile fields as JSON. Security definer, stable; execute revoked from browser roles.
-- `_capy_merge_game_stats(old, delta)` merges stats. Security invoker, immutable; execute revoked from browser roles:
-  - `stack`, `dash`, `catch`: `best` is a maximum.
-  - `whack`: `rounds` and `whacks` accumulate; `best` and `streak` are maxima.
-  - `fisher`: `caught` accumulates; `inv` is a signed per-item delta, clamped at 0, with item keys restricted to `^[A-Za-z0-9_]{1,32}$`.
-  - `spin`: replaced wholesale by the incoming object.
+- `_capy_set_updated_at()` sets `new.updated_at = clock_timestamp()` for the `profiles_set_updated_at` trigger. Execute revoked from browser roles.
+- `_capy_merge_game_stats(old, delta)` merges stats. Security invoker, immutable; execute revoked from browser roles. It validates the whole delta and raises `22023` on unknown fields or out-of-range values:
+  - Allowed game keys: `stack`, `dash`, `catch`, `whack`, `fisher`. `spin` is rejected; the RPC stamps it.
+  - `stack`, `dash`, `catch`: only `best`, an absolute maximum, 0–1,000,000.
+  - `whack`: `rounds` and `whacks` accumulate (per-claim max 1,000,000); `best` (max 1,000,000) and `streak` (max 10,000) are maxima.
+  - `fisher`: `caught` accumulates (per-claim max 1,000,000); `inv` is a signed per-item delta, clamped at 0, with at most 32 item keys matching `^[A-Za-z0-9_]{1,32}$` and a per-account item limit of 1,000,000.
 - `jsonb_add_inventory(base, delta)` is a legacy signed jsonb merge helper; no current caller, still executable by `PUBLIC`. Do not use it in new code.
 
 ---
@@ -470,11 +495,12 @@ Step by step:
 3. **Payload validation.**
    - `p_games` must be a JSON object and at most 2048 bytes of text.
    - `p_stats` must be a JSON object and at most 16384 bytes of text.
-4. **Local day.** Clamp `p_tz_offset` to ±840 minutes, subtract it from `clock_timestamp()`, convert to UTC, take the date. This is only the `days` bucket key.
+   - `p_stats.spin` is removed; spin is server-owned. The remaining stats are validated by calling `_capy_merge_game_stats('{}', p_stats)`, so an invalid field or value aborts the claim before any award.
+4. **Local day.** Clamp `p_tz_offset` to ±840 minutes, subtract it from `clock_timestamp()`, convert to UTC, take the date. This is only the `days` chart bucket; daily limits and spins use UTC midnight.
 5. **Serialize per account.** `pg_advisory_xact_lock(hashtextextended(uid::text, 0))` prevents parallel tabs from racing a token bucket.
 6. **Ensure profile.** `insert into profiles (id) values (uid) on conflict do nothing`.
 7. **Idempotency.** If `(user_id, claim_id)` already exists in `capycoin_claims`, return the current snapshot immediately.
-8. **Daily ceiling.** Sum `awarded_cents` for claims since `date_trunc('day', now)`; remaining = `max(0, 50000 - used)`. The ceiling is 50,000 cents (500 capycoins) per UTC day.
+8. **Daily ceiling.** Sum `awarded_cents` for claims since the current UTC midnight (`v_utc_day_start`); remaining = `max(0, 50000 - used)`. The ceiling is 50,000 cents (500 capycoins) per UTC day.
 9. **Per game.** For each key in `p_games`:
    - Key must be one of `clicker, catch, dash, stack, fisher, whack, spin`.
    - Value must be a JSON number whose text matches `^[0-9]{1,7}$` (positive integer, at most 7 digits).
@@ -485,12 +511,13 @@ Step by step:
    - `award = least(requested, floor(available), daily_remaining)`.
    - If `award < requested`, the shortfall is recorded in `rejected`.
    - If `award > 0`, add it to `awarded`, add to the profile's `games[game]`, and subtract from `daily_remaining`.
-   - For `clicker`, `award` must be a multiple of 5; otherwise award 0. Server clicks are derived as `award / 5`.
+   - For `clicker`, a requested amount that is not a multiple of 5 awards 0. After the rate and daily caps, the award is rounded down to a multiple of 5. Server clicks are derived as `award / 5`.
 10. **Spin.**
-    - Accepted prizes: `300, 400, 500, 600, 800, 1000, 1200, 1500` cents (3–15 capycoins).
-    - Insert `(user_id, UTC date, claim_id, prize)` into `capycoin_daily_spins` with `on conflict do nothing`.
-    - Only a newly inserted row pays; a second spin on the same UTC day pays 0.
-    - Award is capped by `daily_remaining`.
+    - The only new-client value is the sentinel `1`. Legacy prize amounts `300, 400, 500, 600, 800, 1000, 1200, 1500` are also accepted, but only as a request; the supplied amount is ignored.
+    - If `capycoin_daily_spins` already has a row for `(user, UTC day)`, its `prize_cents` is used and nothing is awarded.
+    - Otherwise the RPC picks uniformly from the 12 wheel slices using rejection sampling, then inserts `(user_id, UTC date, claim_id, prize)` with `on conflict do nothing`.
+    - The full prize must fit under `daily_remaining`; a spin is never consumed for a partial payout. If the insert loses a uniqueness race, the existing row's prize is used.
+    - Only a newly inserted row pays. A second spin on the same UTC day pays 0.
 11. **Token buckets.** Rates are cents per minute with a one-minute burst:
 
     | Game | Rate | Burst |
@@ -508,13 +535,15 @@ Step by step:
     - `clicks += click_award`
     - `best_cps = greatest(best_cps, clamp(p_best, 0, 25))`
     - `days[local_day] += total_award` only when `total_award > 0`
-    - `game_stats = _capy_merge_game_stats(game_stats, p_stats)`
+    - `game_stats = _capy_merge_game_stats(game_stats, validated_stats)`
+    - When a spin was recorded, `game_stats.spin = { last: UTC day, prize: prize_cents }`.
 13. **Audit.** Insert the claim row with `requested`, `awarded`, `rejected`, and `awarded_cents`.
 14. **Return** `_capy_progress_snapshot(uid)`.
 
 Notable behavior:
 
 - **`p_clicks` is accepted but currently ignored.** Lifetime clicks only increase through clicker awards (`award / 5`). If you need non-clicker click counts, change the RPC deliberately.
+- **The client cannot choose a spin prize.** It sends `games.spin = 1`; the server generates, records, and returns the prize.
 - `best_cps` is capped at 25 server-side regardless of what the client sends.
 - A rejected claim still creates an audit row, which is how abuse is reviewed.
 - A retry with the same claim id returns the snapshot without re-awarding.
@@ -533,7 +562,7 @@ All payouts are in cents. The table is the quick reference; details follow.
 | Stack | `SIZES` base 15/10/6 | base + 25¢ perfect + 100¢ every 5 | `capy_stack_best` | `stack` |
 | Fisher | `LOOT[].c` 5–1000 | loot value on sale | bag `caught`/`inv` | `fisher` |
 | Whack | `VALUE`, `COMBO_STEP`, `BOMB_PENALTY` | 50/80¢ + combo, −150¢ bomb | `capycoins_whack_v1` | `whack` |
-| Spin | `SLICES` | 3–15 capycoins | `capycoins_spin_v1` | `spin` |
+| Spin | `SLICES`, `validPrizeCents` | 3–15 capycoins; server-chosen when signed in | `capycoins_spin_v1` | `spin` |
 
 ### Capybara Clicker
 
@@ -541,7 +570,7 @@ All payouts are in cents. The table is the quick reference; details follow.
 - Tracks best clicks per second locally.
 - Macro check: more than 25 CPS for 3 seconds, or 10 minutes of active clicking, opens a 10-second check. Ignoring it locks clicking for 2 minutes.
 - Saves every 25 clicks and every 3 seconds; saves on hide/pagehide.
-- Server rate 3000¢/min, burst 3000; awards must be multiples of 5.
+- Server rate 3000¢/min, burst 3000; awards are multiples of 5, with capped awards rounded down.
 
 ### Capybara Catch
 
@@ -587,10 +616,14 @@ All payouts are in cents. The table is the quick reference; details follow.
 
 ### Daily Spin
 
-- 12 equal slices: `[3, 5, 3, 8, 4, 12, 3, 6, 5, 15, 4, 10]` capycoins.
-- One spin per **local** day on the client; server enforces one per **UTC** day.
-- Paid immediately when the spin starts, before the animation, so reloading cannot grant a second spin.
-- Server accepts only the matching cent values `[300,400,500,600,800,1000,1200,1500]`.
+- 12 equal slices: `[3, 5, 3, 8, 4, 12, 3, 6, 5, 15, 4, 10]` capycoins. The RPC uses the same distribution in cents: `[300, 500, 300, 800, 400, 1200, 300, 600, 500, 1500, 400, 1000]`.
+- One spin per **UTC** day on both client and server. The earnings chart still uses the local date.
+- Signed out: the spin is local-only, paid immediately from `SLICES`, and is never imported into an account.
+- Signed in: the client writes `{ last: UTC day, prize: 0 }`, calls `CapyAccount.syncNow()`, and waits for the RPC. The wheel animates to the server-returned prize. If the request fails, the marker stays and the button becomes "Confirm spin", which retries the same pending claim.
+- The client sends `games.spin = 1`, never a prize. Legacy clients sending an allowed prize amount are treated as making the same request; the server ignores the amount.
+- A spin is only consumed when the full prize fits under the daily ceiling. Otherwise nothing is recorded and the player is told to come back after UTC midnight.
+- The local cache stores cents. Older clients stored capycoins (3–15); values at or below 15 are multiplied by 100 on read.
+- Sign-out is blocked until the pending spin is acknowledged, so a player cannot clear a request by signing out.
 
 ---
 
@@ -609,10 +642,12 @@ All payouts are in cents. The table is the quick reference; details follow.
 - Claims are deduplicated by `(user_id, claim_id)`.
 - Per-account advisory lock serializes concurrent claims.
 - Per-game token buckets limit automation.
-- Global daily ceiling: 50,000¢ (500 capycoins) per UTC day.
-- Clicker awards must be multiples of 5.
+- Global daily ceiling: 50,000¢ (500 capycoins) per UTC day, measured from explicit UTC midnight.
+- Clicker awards must be multiples of 5; capped awards are rounded down.
 - `best_cps` is capped at 25.
 - Claim payloads are size-limited.
+- Game statistics are strictly validated: unknown fields, wrong types, and out-of-range values reject the claim before any award.
+- Daily Spin prizes are generated and recorded by the RPC. The client can only send the request sentinel `1`; legacy prize amounts are treated as requests, never as the payout.
 - `capycoin_claims` is the audit trail; rows with non-empty `rejected` are suspicious.
 - Every page has a restrictive CSP and `no-referrer`.
 
@@ -659,8 +694,10 @@ node tests/anticheat-static.test.js
 - Every HTML file has a CSP and a `no-referrer` referrer policy.
 - Supabase JS is pinned (no bare `@supabase/supabase-js@2`).
 - Every inline script parses as JavaScript.
-- The migration contains RLS, the username column grant, the claims table, the advisory lock, the 50,000 ceiling, the legacy function revokes, `p_tz_offset`, and the stats merge helper.
+- The migration contains RLS, the username column grant, the claims table, the advisory lock, the 50,000 ceiling, the legacy function revokes, `p_tz_offset`, and the stats merge helper. It does not assert the spin sentinel, the spin prize constraint, or the `updated_at` trigger.
 - No `.js`, `.html`, or `.sql` file contains the literal `service role` / `service-role` (a proxy for a leaked key).
+
+The tests are static only. They do not execute the RPC, the browser sync loop, or the spin flow.
 
 `anticheat-static.test.js` checks the minimum count of `!e.isTrusted` guards per game:
 
@@ -687,8 +724,8 @@ Deployment order for a security-related change:
 1. Back up the Supabase project.
 2. Run `security_hardening.sql` in the Supabase SQL editor. It is idempotent.
 3. Confirm authenticated users cannot execute `add_cents` or `sync_progress`.
-4. Deploy the matching HTML and `account.js` together.
-5. Test sign-up, sign-in, username changes, every game, cross-device sync, and the leaderboard with a non-admin account.
+4. Deploy the matching HTML, `account.js`, `auth.js`, `supabaseClient.js`, and spin page together.
+5. Test sign-up, sign-in, username changes, every game, Daily Spin (including a failed RPC and retry), sign-out with the network offline, cross-device sync, and the leaderboard with a non-admin account.
 
 Do not deploy the client first. It intentionally has no insecure fallback and cannot save signed-in progress until the migration exists.
 
@@ -696,7 +733,8 @@ Supabase client configuration lives in `supabaseClient.js`:
 
 ```js
 const SUPABASE_URL = 'https://iuvkbvfgrpxcjunizlde.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_...';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_...';
+window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { ... });
 ```
 
 These values are public. Never add a service-role key to this repository.
@@ -710,17 +748,15 @@ Rollback: revert the client and re-run the previous migration. The migration pre
 These are real issues in the current tree. Fix them deliberately, not accidentally.
 
 1. **Leaderboard SQL is missing from the repo.** `leaderboard.html` calls `get_leaderboard` and `get_my_rank`, and its error text references `supabase_leaderboard.sql`, but no such file exists. The functions are present in the live database (§8.2). A fresh deployment from this repo will not have a working leaderboard.
-2. **The migration is not a full bootstrap.** It does not create `profiles.created_at` / `updated_at`, the `total_cents >= 0` check, the `username_format` check, or the `profiles_username_key` unique index on `lower(username)` — all of these exist live. It also cannot change existing column types: the live `profiles.clicks` is `integer`, while the migration declares `bigint`. On a fresh project, add the missing columns, check, and index before deploying the leaderboard.
+2. **The migration cannot change an existing `profiles.clicks` type.** Fresh installs get `integer`; an existing `bigint` column is left alone because type changes can fail with dependent objects and the wider type is harmless. The migration also drops every existing `profiles` policy before creating the current set, so custom policies are removed.
 3. **`p_clicks` is ignored by the RPC.** `account.js` sends click deltas, but the server derives clicks only from clicker awards. Non-clicker clicks never reach `profiles.clicks`.
 4. **Help text contradicts the sync code.** `help.html` says signed-out progress saves to the account on the next sign-in. `account.js` deliberately discards anonymous local progress and replaces it with the server snapshot. Either fix the copy or implement an explicit, bounded import flow.
-5. **Spin day is local on the client, UTC on the server.** Near midnight, a player may be allowed to spin locally but rejected by the server, or vice versa. The client shows "today's prize" from local storage.
-6. **Client anti-cheat is bypassable.** `capycoins-autoplay.js` is a working demonstration. Server rate limits are the real control.
-7. **Duplicate `id="g-catch"` in `play.html`.** The Whack-A-Capy card reuses `g-catch`, so `document.getElementById('g-catch')` returns the Catch card. Whack earnings are never displayed, and the Catch card may show the wrong value. There is no `g-whack`.
-8. **`status = "partial"` is dead code.** `play.html` handles it, but `account.js` never sets it.
-9. **`schema.json` is an untracked live snapshot and can drift.** §8 records the live schema as of 2026-11-29. `schema.json` still includes legacy tables and functions (`daily_earnings`, `game_earnings`, `giveaway_credits`, `add_cents`, `sync_progress`) that are not part of the current client path. Do not treat it as the source of truth; `security_hardening.sql` is.
-10. **`updated_at` is not maintained.** The leaderboard tie-break uses `profiles.updated_at`, but no trigger or RPC updates it, so it stays at row creation time. If intended as a tie-break, add a trigger or update it in the RPC.
-11. **No automated test job.** The two static test scripts are manual. A typo in an inline script will be caught only if someone runs them.
-12. **No password reset or account management UI.** Supabase handles auth, but the app exposes only sign-up, sign-in, sign-out, and username changes.
+5. **Client anti-cheat is bypassable.** `capycoins-autoplay.js` is a working demonstration. Server rate limits are the real control.
+6. **Duplicate `id="g-catch"` in `play.html`.** The Whack-A-Capy card reuses `g-catch`, so `document.getElementById('g-catch')` returns the Catch card. Whack earnings are never displayed, and the Catch card may show the wrong value. There is no `g-whack`.
+7. **`status = "partial"` is dead code.** `play.html` handles it, but `account.js` never sets it.
+8. **`schema.json` is an untracked live snapshot and can drift.** §8 records the live schema as of 2026-11-29. `schema.json` still includes legacy tables and functions (`daily_earnings`, `game_earnings`, `giveaway_credits`, `add_cents`, `sync_progress`) that are not part of the current client path. Do not treat it as the source of truth; `security_hardening.sql` is.
+9. **No automated test job.** The two static test scripts are manual and do not exercise the RPC, sync, or spin flow. A typo in an inline script will be caught only if someone runs them.
+10. **No password reset or account management UI.** Supabase handles auth, but the app exposes only sign-up, sign-in, sign-out, and username changes.
 
 ---
 
@@ -736,13 +772,16 @@ These are real issues in the current tree. Fix them deliberately, not accidental
    - a game-specific best/stat key if needed.
 2. Add the game key to `GKEYS` in `account.js` and to the stats delta/hydrate logic if it has persistent stats.
 3. Add the game name to the allowed list and `case` in `secure_sync_progress`, and to the `capycoin_rate_buckets` check constraint.
-4. Add a card to `play.html` (with a unique `g-<name>` id) and a section to `help.html`.
-5. Add the file and guard count to `tests/anticheat-static.test.js`.
-6. Run both tests. Deploy the SQL first, then the page.
+4. If the game has a random or server-owned payout, follow Daily Spin: send a request sentinel, let Postgres choose and record the result, and never let the client submit the prize.
+5. Add a card to `play.html` (with a unique `g-<name>` id) and a section to `help.html`.
+6. Add the file and guard count to `tests/anticheat-static.test.js`.
+7. Run both tests. Deploy the SQL first, then the page.
 
 ### Change a payout
 
-Edit the game's constant and the matching server rate/burst (or spin prize list). Keep the client and server consistent. Re-run the SQL migration, update `help.html`, and run the tests. Do not raise server limits just because a client asks for more.
+Edit the game's constant and the matching server rate/burst. Keep the client and server consistent. Re-run the SQL migration, update `help.html`, and run the tests. Do not raise server limits just because a client asks for more.
+
+Daily Spin has three copies to keep in sync: `SLICES` in `capybara_spin.html`, `validPrizeCents` in the same file, and the RPC prize array plus the `capycoin_spin_prize` check constraint. The server array must stay in the same order as the wheel for the animation to point at the right slice.
 
 ### Change the sync protocol
 
@@ -750,19 +789,22 @@ Change `account.js` and `security_hardening.sql` together. Preserve:
 
 - the persistent `p_claim_id` and dedupe check;
 - the advisory lock;
+- the cross-tab Web Lock (and the localStorage lease fallback);
 - `p_tz_offset` (or update the client fallback);
 - the snapshot shape (`total_cents`, `clicks`, `best_cps`, `days`, `games`, `game_stats`);
-- the in-flight merge in `applySnapshot`.
+- the in-flight merge in `applySnapshot`, including the `_lastAppliedClaim` marker;
+- the rule that Daily Spin is a request sentinel and the server chooses the prize;
+- the `syncNow()` result shape (`ok`, `applied`, `snapshot`), because sign-out and the spin page depend on it.
 
 Update `tests/security-static.test.js` if it asserts the changed strings.
 
 ### Change the database schema
 
-Edit `security_hardening.sql` idempotently (`create table if not exists`, `add column if not exists`, `create or replace function`, drop/recreate policies). Re-run it on a backup. Update `SECURITY.md` and `readme.md` if deployment order or player behavior changes. If you rely on `schema.json`, regenerate it; do not hand-edit it.
+Edit `security_hardening.sql` idempotently (`create table if not exists`, `add column if not exists`, `create or replace function`, drop/recreate policies). It is now the bootstrap for a fresh project: it creates the profile timestamps, checks, username index, spin constraint, and `updated_at` trigger. Re-run it on a backup. Update `SECURITY.md` and `readme.md` if deployment order or player behavior changes. If you rely on `schema.json`, regenerate it; do not hand-edit it.
 
 ### Change username rules
 
-Update `NAME_RE` in `account.js` **and** both live database objects: the `username_format` check and the `profiles_username_key` unique index on `lower(username)`. The migration creates neither; add them to `security_hardening.sql` so a fresh project matches.
+Update `NAME_RE` in `account.js` **and** the database objects in `security_hardening.sql`: the `username_format` check and the `profiles_username_key` unique index on `lower(username)`. Re-run the migration so live and fresh projects stay aligned.
 
 ---
 
@@ -773,6 +815,10 @@ Update `NAME_RE` in `account.js` **and** both live database objects: the `userna
 - **Do not overwrite the whole wallet from a game page** after `account.js` has synced. Games add deltas; `account.js` reconciles with the server.
 - **Claim ids are UUIDs and never reused** for a different claim.
 - **Server is authoritative for signed-in users.** The client may cache, but must not assume its value won.
+- **Daily Spin is a request, not a payout.** The client sends the sentinel `1`; the RPC generates and records the prize. Never add a client-supplied spin prize path.
+- **Serialize sync across tabs.** Use the Web Lock (or the fallback lease); do not start an RPC outside it.
+- **Sign-out waits for an acknowledged sync.** Do not clear the wallet or `capycoins_sync_v1` while a pending claim exists.
+- **Stats payloads are bounded and validated.** Unknown fields, wrong types, and out-of-range values reject the claim.
 - **Keep the CSP and referrer tags** on every HTML page; the static test enforces them.
 - **Pin the Supabase JS version.** The static test rejects the unpinned `@2` form.
 - **Inline scripts are currently allowed.** If you move game code to external files, tighten the CSP and update the test.
@@ -791,6 +837,10 @@ Update `NAME_RE` in `account.js` **and** both live database objects: the `userna
 | snapshot | Server profile state returned by the RPC |
 | delta | Amount earned since the last acknowledged baseline |
 | baseline (`meta.base`, etc.) | Local record of what the server has already accepted |
+| sentinel | The value `1` sent as `games.spin`; it asks the RPC to spin without choosing a prize |
+| spin request | A signed-in Daily Spin: the client records `{ last: UTC day, prize: 0 }` and waits for the RPC |
+| `_lastAppliedClaim` | Wallet marker holding the last claim id whose snapshot was applied; makes recovery idempotent |
+| Web Locks | Browser API used to serialize sync across tabs; `account.js` falls back to a localStorage lease |
 | token bucket | Per-game rate limiter: refill rate + burst cap |
 | daily ceiling | 50,000 cents awarded per user per UTC day |
 | legacy key | `capycoins_clicker_v1`, pre-wallet format |

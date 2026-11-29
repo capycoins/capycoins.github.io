@@ -132,9 +132,9 @@ canvas{aspect-ratio:640/520; touch-action:none}
  </div>
  <div class="wheelbox">
   <canvas id="cv" width="470" height="470" aria-label="Prize wheel"></canvas>
-  <button class="btn big" id="spin" type="button">Spin!</button>
+  <button class="btn big" id="spin" type="button" disabled>Checking account…</button>
   <p class="msg" id="msg" aria-live="polite"></p>
-  <p class="keys" style="margin-top:0">One spin per day, resets at midnight. <button class="snd" id="snd" type="button">Sound: on</button></p>
+  <p class="keys" style="margin-top:0">One spin per day, resets at midnight UTC. <button class="snd" id="snd" type="button">Sound: on</button></p>
  </div>
  <div class="panel"><h2>Prizes</h2><p class="sub">Every slice is equally likely, so small prizes show up more often.</p><div class="plist" id="plist"></div></div>
 </div>
@@ -146,19 +146,38 @@ canvas{aspect-ratio:640/520; touch-action:none}
  const COLORS={3:'#ffd9c4',4:'#ffc9d6',5:'#fff0b3',6:'#d9f0c8',8:'#bfe3b4',10:'#a9ddeb',12:'#ffb7c5',15:'#ffe08a'};
  const KEY='capycoins_wallet_v1',OLD='capycoins_clicker_v1',SPIN='capycoins_spin_v1',SND='capycoins_sound';
  const $=id=>document.getElementById(id),N=SLICES.length,SIZE=Math.PI*2/N;
- const dkey=()=>{const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
+ /* Earnings-chart dates use local time; spin eligibility is UTC. */
+ const localDay=()=>{const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
+ const utcDay=()=>{const a=window.CapyAccount;return a&&typeof a.utcDay==='function'?a.utcDay():new Date().toISOString().slice(0,10)};
  function readW(){const w={total:0,clicks:0,best:0,days:{},games:{}};
   try{const s=JSON.parse(localStorage.getItem(KEY)||'null');
    if(s&&typeof s.total==='number'){w.total=s.total|0;w.clicks=s.clicks|0;w.best=s.best|0;w.days=s.days||{};w.games=s.games||{};}
    else{const o=JSON.parse(localStorage.getItem(OLD)||'null');if(o){w.total=o.cents|0;w.clicks=o.clicks|0;w.best=o.best|0;w.games.clicker=w.total;}}}catch(e){}
   return w;}
- function addCents(c){const w=readW(),k=dkey();w.total+=c;w.days[k]=(w.days[k]|0)+c;w.games.spin=(w.games.spin|0)+c;
+ function addCents(c){const w=readW(),k=localDay();w.total+=c;w.days[k]=(w.days[k]|0)+c;w.games.spin=(w.games.spin|0)+c;
   const keep=Object.keys(w.days).sort().slice(-60),d2={};keep.forEach(x=>{d2[x]=w.days[x]});w.days=d2;
   try{localStorage.setItem(KEY,JSON.stringify(w));}catch(e){}}
- const getSpin=()=>{try{return JSON.parse(localStorage.getItem(SPIN)||'null')||{};}catch(e){return {};}};
- const spunToday=()=>getSpin().last===dkey();
+ const getSpin=()=>{try{const s=JSON.parse(localStorage.getItem(SPIN)||'null')||{};let p=Number(s.prize)||0;/* Older clients stored 3–15 coins; current code stores cents. */if(p>0&&p<=15)p*=100;return {last:s.last||'',prize:p};}catch(e){return {};}};
+ function saveSpin(day,prizeCents){try{localStorage.setItem(SPIN,JSON.stringify({last:day,prize:Math.max(0,Math.round(prizeCents))}));}catch(e){}}
+ function clearSpin(){try{localStorage.removeItem(SPIN);}catch(e){}}
  const showBal=()=>{$('bal').textContent=CC(readW().total);};
- addEventListener('capy-wallet-changed',showBal);
+ let domReady=document.readyState!=='loading',requesting=false,blockedDay='';
+ function pageAccount(){return window.CapyAccount||null;}
+ function accountReady(){const a=pageAccount();return domReady&&(!a||a.ready===true);}
+ function validPrizeCents(v){return [300,400,500,600,800,1000,1200,1500].includes(Number(v));}
+ function refreshSpinUI(){
+  showBal();const s=getSpin(),today=utcDay(),cents=Number(s.prize)||0;
+  $('today').textContent=s.last===today&&cents>0?(cents/100)+' capycoins':'–';
+  if(!spinning&&!requesting&&s.last===today&&cents>0&&!/won/i.test($('msg').textContent)){
+   $('msg').innerHTML='Today you won <b>'+(cents/100)+' capycoins</b>. See you after UTC midnight!';
+  }else if(!spinning&&!requesting&&!(s.last===today&&cents>0)&&/^Today you won/i.test($('msg').textContent)){
+   $('msg').textContent='Press Spin to try your luck!';
+  }
+  lock();
+ }
+ addEventListener('capy-wallet-changed',refreshSpinUI);
+ addEventListener('capy-account',refreshSpinUI);
+ document.addEventListener('DOMContentLoaded',()=>{domReady=true;refreshSpinUI();},{once:true});
 
  /* sound + toast */
  let muted=false;try{muted=localStorage.getItem(SND)==='off';}catch(e){}
@@ -226,20 +245,66 @@ canvas{aspect-ratio:640/520; touch-action:none}
  }
  let prize=0;
  function lock(){
-  const s=getSpin(),done=s.last===dkey();
-  $('spin').disabled=spinning||done;$('spin').textContent=spinning?'Spinning…':(done?'Come back tomorrow':'Spin!');
-  $('today').textContent=done?s.prize+' capycoins':'–';
+  const s=getSpin(),today=utcDay(),cents=Number(s.prize)||0;
+  const done=s.last===today&&cents>0;
+  const pending=s.last===today&&cents===0;
+  const a=pageAccount(),signedIn=!!(a&&a.user);
+  const ready=accountReady(),blocked=blockedDay===today;
+  $('today').textContent=done?(cents/100)+' capycoins':'–';
+  $('spin').disabled=spinning||requesting||!ready||done||blocked||(pending&&!signedIn);
+  $('spin').textContent=!ready?'Checking account…':spinning?'Spinning…':requesting?'Confirming…':done?'Come back after UTC midnight':blocked?'Daily limit reached':pending?(signedIn?'Confirm spin':'Sign in to confirm'):'Spin!';
  }
- function startSpin(){
-  if(spinning||spunToday())return;
-  spinning=true;const k=Math.floor(Math.random()*N);prize=SLICES[k];
-  addCents(prize*100);                                              // paid right away, so reloading mid-spin can't give a second spin
-  try{localStorage.setItem(SPIN,JSON.stringify({last:dkey(),prize:prize}));}catch(e){}
-  lock();$('msg').textContent='Good luck…';
+ function animateToSlice(k,coins){
+  prize=coins;spinning=true;requesting=false;lock();$('msg').textContent='Good luck…';
   const jitter=(Math.random()-.5)*SIZE*.6,base=-k*SIZE+jitter,turns=(reduce?2:5+Math.floor(Math.random()*3))*Math.PI*2;
   const to=base+Math.PI*2*Math.ceil((theta+turns-base)/(Math.PI*2));
   lastSlice=Math.floor(theta/SIZE+.5);anim={from:theta,to:to,t0:performance.now(),dur:reduce?1400:5200};
   tone(400,800,'sine',.2,.1);
+ }
+ function indexForPrize(coins){
+  const matches=[];SLICES.forEach((v,i)=>{if(v===coins)matches.push(i);});
+  return matches.length?matches[Math.floor(Math.random()*matches.length)]:0;
+ }
+ async function startSpin(){
+  if(spinning||requesting||!accountReady())return;
+  const today=utcDay(),saved=getSpin(),a=pageAccount();
+  if(saved.last===today&&Number(saved.prize)>0)return;
+
+  /* Signed-in spins are only requests. Postgres chooses and records the prize. */
+  if(a&&a.user){
+   if(!a.syncNow){$('msg').textContent='Account sync is unavailable. Please reload and try again.';return;}
+   if(saved.last!==today||Number(saved.prize)!==0)saveSpin(today,0);
+   requesting=true;lock();$('msg').textContent='Asking the server to spin…';
+   let result;
+   try{result=await a.syncNow();}catch(err){result={ok:false,error:err};}
+   requesting=false;
+   if(!result||!result.ok){
+    $('msg').textContent='Your spin is not confirmed yet. Check your connection, then tap Confirm spin to retry.';
+    lock();return; /* Keep the marker and pending claim for a safe retry. */
+   }
+   let serverSpin=result.snapshot&&result.snapshot.game_stats&&result.snapshot.game_stats.spin;
+   if(!serverSpin||serverSpin.last!==today||!validPrizeCents(serverSpin.prize)){
+    const cached=getSpin();
+    if(cached.last===today&&validPrizeCents(cached.prize))serverSpin={last:cached.last,prize:Number(cached.prize)};
+   }
+   if(serverSpin&&serverSpin.last===today&&validPrizeCents(serverSpin.prize)){
+    const cents=Number(serverSpin.prize),coins=cents/100;
+    saveSpin(today,cents); /* Store only the server-confirmed prize, in cents. */
+    refreshSpinUI();animateToSlice(indexForPrize(coins),coins);return;
+   }
+   /* RPC succeeded but no spin was recorded (normally the UTC daily cap). */
+   if(getSpin().last===today&&Number(getSpin().prize)===0)clearSpin();
+   blockedDay=today;lock();
+   $('msg').textContent='Your daily earnings limit has been reached. Your spin was not used; try again after UTC midnight.';
+   return;
+  }
+
+  /* Signed-out play remains local-only; it is never imported into an account. */
+  if(saved.last===today&&Number(saved.prize)===0){
+   $('msg').textContent='A previous account spin is awaiting confirmation. Sign back into that account to finish it.';lock();return;
+  }
+  const k=Math.floor(Math.random()*N),coins=SLICES[k];
+  addCents(coins*100);saveSpin(today,coins*100);refreshSpinUI();animateToSlice(k,coins);
  }
  function finish(){
   spinning=false;showBal();lock();
@@ -251,17 +316,20 @@ canvas{aspect-ratio:640/520; touch-action:none}
  $('spin').addEventListener('click',e=>{if(!e.isTrusted)return;startSpin();});
  addEventListener('keydown',e=>{if(!e.isTrusted)return;if((e.code==='Space'||e.code==='Enter')&&!(e.target&&e.target.tagName==='BUTTON')){e.preventDefault();if(!e.repeat)startSpin();}});
 
- /* countdown to local midnight */
+ /* Countdown and eligibility reset at midnight UTC, matching Postgres. */
  function tick(){
-  if(!spunToday()){$('next').textContent='Ready!';if(!spinning)lock();return;}
-  const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),ms=m-n,h=Math.floor(ms/36e5),mi=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);
-  $('next').textContent=h+'h '+('0'+mi).slice(-2)+'m '+('0'+s).slice(-2)+'s';
+  const today=utcDay(),s=getSpin(),done=s.last===today&&Number(s.prize)>0,pending=s.last===today&&Number(s.prize)===0;
+  if(!done&&blockedDay!==today){$('next').textContent=pending?'Pending':'Ready!';if(!spinning&&!requesting)lock();return;}
+  const n=new Date(),ms=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+1)-n.getTime();
+  const h=Math.floor(ms/36e5),mi=Math.floor(ms%36e5/6e4),sec=Math.floor(ms%6e4/1e3);
+  $('next').textContent=h+'h '+('0'+mi).slice(-2)+'m '+('0'+sec).slice(-2)+'s';
  }
  setInterval(tick,1000);
- showBal();lock();tick();
- if(spunToday()&&!spinning)$('msg').innerHTML='Today you won <b>'+getSpin().prize+' capycoins</b>. See you tomorrow!';
+ refreshSpinUI();tick();
+ const initial=getSpin();
+ if(initial.last===utcDay()&&Number(initial.prize)>0)$('msg').innerHTML='Today you won <b>'+(Number(initial.prize)/100)+' capycoins</b>. See you after UTC midnight!';
  else $('msg').textContent='Press Spin to try your luck!';
- window.__spin={SLICES:SLICES,pick:()=>Math.floor(Math.random()*N)};
+ window.__spin={SLICES:SLICES,pick:()=>Math.floor(Math.random()*N),utcDay:utcDay};
  requestAnimationFrame(frame);
 })();
 </script>

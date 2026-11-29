@@ -1,50 +1,79 @@
+/* Email/password authentication helpers. Load after supabaseClient.js. */
+(function () {
+  'use strict';
 
-// 1. Sign Up a new user
-async function handleSignUp() {
-  const email = document.getElementById('email-input').value.trim();
-  const password = document.getElementById('password-input').value;
+  function fieldValue(id) {
+    var el = document.getElementById(id);
+    return el ? String(el.value || '').trim() : '';
+  }
 
-  const { data, error } = await supabaseClient.auth.signUp({
-    email: email,
-    password: password,
-    options: {
-      emailRedirectTo: new URL('index.html', window.location.href).href
+  window.handleSignUp = async function handleSignUp() {
+    var email = fieldValue('email-input');
+    var passwordEl = document.getElementById('password-input');
+    var password = passwordEl ? String(passwordEl.value || '') : '';
+    if (!email || !password) {
+      alert('Enter your email and password.');
+      return false;
     }
-  });
+    try {
+      var result = await window.supabaseClient.auth.signUp({
+        email: email,
+        password: password,
+        options: {
+          emailRedirectTo: new URL('index.html', window.location.href).href
+        }
+      });
+      if (result.error) {
+        alert('Sign up failed: ' + result.error.message);
+        return false;
+      }
+      alert('Success! Check your email to confirm your account.');
+      return true;
+    } catch (e) {
+      alert('Sign up failed: ' + (e && e.message ? e.message : 'Network error'));
+      return false;
+    }
+  };
 
-  if (error) {
-    alert("Sign up failed: " + error.message);
-  } else {
-    alert("Success! Check your email to confirm your account.");
-  }
-}
+  window.handleSignIn = async function handleSignIn() {
+    var email = fieldValue('email-input');
+    var passwordEl = document.getElementById('password-input');
+    var password = passwordEl ? String(passwordEl.value || '') : '';
+    if (!email || !password) {
+      alert('Enter your email and password.');
+      return false;
+    }
+    try {
+      var result = await window.supabaseClient.auth.signInWithPassword({
+        email: email,
+        password: password
+      });
+      if (result.error) {
+        alert('Login failed: ' + result.error.message);
+        return false;
+      }
+      window.location.href = 'play.html';
+      return true;
+    } catch (e) {
+      alert('Login failed: ' + (e && e.message ? e.message : 'Network error'));
+      return false;
+    }
+  };
 
-// 2. Log In an existing user
-async function handleSignIn() {
-  const email = document.getElementById('email-input').value.trim();
-  const password = document.getElementById('password-input').value;
-
-  const { data, error } = await supabaseClient.auth.signInWithPassword({
-    email: email,
-    password: password,
-  });
-
-  if (error) {
-    alert("Login failed: " + error.message);
-  } else {
-    // Send them to play.html once logged in!
-    window.location.href = 'play.html';
-  }
-}
-
-// 3. Log Out
-async function handleSignOut() {
-  const { error } = await supabaseClient.auth.signOut();
-
-  if (error) {
-    alert("Logout failed: " + error.message);
-  } else {
-    // Send them back to the home page
-    window.location.href = 'index.html';
-  }
-}
+  /* account.js wraps this function so pending claims must be acknowledged
+     before the session is destroyed and local account state is cleared. */
+  window.handleSignOut = async function handleSignOut() {
+    try {
+      var result = await window.supabaseClient.auth.signOut();
+      if (result.error) {
+        alert('Logout failed: ' + result.error.message);
+        return false;
+      }
+      window.location.href = 'index.html';
+      return true;
+    } catch (e) {
+      alert('Logout failed: ' + (e && e.message ? e.message : 'Network error'));
+      return false;
+    }
+  };
+})();
