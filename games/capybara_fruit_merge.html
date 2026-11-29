@@ -145,7 +145,7 @@ canvas{aspect-ratio:640/520; touch-action:none}
     var d=document.createElement('div'); d.className='tile';
     var im=new Image(); im.src=SPRITES[f.k].src; im.alt=''; d.appendChild(im);
     var line=i===0?'start fruit':'+'+f.pts+' points';
-    var sm=i===FRUITS.length-1?'two = +'+MEGA+' mega bonus':(i<3?'drops from the top':'merge only');
+    var sm=i===FRUITS.length-1?'two = +'+MEGA+' mega bonus':(i<4?'drops from the top':'merge only');
     d.insertAdjacentHTML('beforeend','<b>'+f.name+'</b><span>'+line+'</span><br><small>'+sm+'</small>');
     $('tiles').appendChild(d);
   });
