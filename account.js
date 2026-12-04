@@ -16,7 +16,8 @@
     dash: 'capycoins_dash_best',
     catch: 'capycoins_catch_best',
     whack: 'capycoins_whack_v1',
-    fisher: 'capycoins_fisher_bag_v1'
+    fisher: 'capycoins_fisher_bag_v1',
+    merge: 'capycoins_merge_best'
   };
   var IS_GAME = /\/games\//.test(location.pathname);
   var script = document.currentScript;
@@ -111,6 +112,7 @@
     s = readInt(GKEYS.stack); if (s > 0) o.stack = { best: s };
     s = readInt(GKEYS.dash); if (s > 0) o.dash = { best: s };
     s = readInt(GKEYS.catch); if (s > 0) o.catch = { best: s };
+    s = readInt(GKEYS.merge); if (s > 0) o.merge = { best: s };
     s = readJSON(GKEYS.whack);
     if (s && typeof s === 'object') {
       o.whack = {

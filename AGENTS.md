@@ -11,7 +11,7 @@ Audience: engineers or agents who need to change the game, the sync protocol, or
 capycoins is a static browser arcade hosted on GitHub Pages. Players play small HTML5/Canvas minigames and earn a virtual currency called **capycoins**.
 
 - **100 cents = 1 capycoin.** All internal amounts and database columns are in cents. The UI divides by 100 only for display.
-- There are seven games: Capybara Clicker, Capybara Catch, Capybara Dash, Capybara Stack, Capybara Fisher, Whack-A-Capy, and Daily Spin.
+- There are eight games: Capybara Clicker, Capybara Catch, Capybara Dash, Capybara Stack, Capybara Fisher, Whack-A-Capy, Daily Spin, and Capybara Fruit Merge (a beta merge game, not yet linked from the dashboard).
 - Playing signed out stores progress in `localStorage` only.
 - Signing in makes Supabase authoritative. The browser sends *deltas* to a Postgres RPC; the server validates, rate-limits, and records every claim.
 - Daily Spin is server-owned for signed-in players: the browser requests a spin, Postgres picks and records the prize.
@@ -74,21 +74,21 @@ The Supabase **publishable** key in `supabaseClient.js` is public by design. Nev
 | `games/capybara_fisher.html` | Fishing and inventory selling, 5–1000¢ loot |
 | `games/whack_a_capy.html` | 60-second whack game, combo scoring, bombs |
 | `games/capybara_spin.html` | Daily prize wheel, 3–15 capycoins; signed-in prizes are chosen by the server |
+| `games/capybara_fruit_merge.html` | Beta merge game; writes to the shared `capycoins_wallet_v1` under `games.merge` and `capycoins_merge_best`. Not linked from the dashboard; not covered by `tests/anticheat-static.test.js`. Loads Supabase unpinned (`@supabase/supabase-js@2`) and has no CSP / `no-referrer` meta tags. |
+| `settings.html` | Sign in / sign up, change username, light/dark theme, Discord banner. Not listed in the original page map. |
 | `account.js` | Local wallet, Supabase profile, claim/sync protocol, cross-tab lock, username dialog, server-confirmed sign-out |
 | `auth.js` | `window` sign-up, sign-in, and sign-out helpers; each returns a success boolean |
 | `supabaseClient.js` | Supabase URL, publishable key, client options; throws if the SDK is missing |
 | `format.js` | `CapyFormat.cc()` compact amounts and `CapyFormat.exact()` full amounts |
 | `theme.js` | Day/night theme from `capycoins_time`, applied before paint |
-| `security_hardening.sql` | Idempotent Supabase bootstrap: tables, constraints, RLS, grants, trigger, RPC, audit |
 | `SECURITY.md` | Deployment order, threat model, operational queries |
 | `readme.md` | Player-facing project summary |
-| `schema.json` | Untracked snapshot of the live database (tables, policies, grants, functions). Not used at runtime. |
-| `tests/security-static.test.js` | Static assertions for CSP, RPC usage, SQL controls |
-| `tests/anticheat-static.test.js` | Static assertions that games keep `isTrusted` guards |
+| `tests/security-static.test.js` | Static assertions for CSP, RPC usage, SQL controls. Reads `security_hardening.sql` (line 17), which is **missing from disk** — the test will throw until the file is restored. |
+| `tests/anticheat-static.test.js` | Static assertions that games keep `isTrusted` guards. Covers 7 games; `capybara_fruit_merge.html` is not included. |
 | `capycoins-autoplay.js` | Readable source of a bookmarklet that automates games. Not loaded by any page; demonstrates that client anti-cheat is bypassable. |
 | `.github/workflows/discord.yml` | Discord notifications for repo events. No build or test job. |
 
-There is no `package.json`. The two test files are plain Node scripts.
+There is no `package.json`. The two test files are plain Node scripts. `security_hardening.sql` and `schema.json` are referenced by `readme.md` / AGENTS.md / the security test but are **not present** in the working tree.
 
 ---
 
@@ -105,14 +105,17 @@ Canonical script order on authenticated pages:
 <script src="account.js"></script>
 ```
 
-Game pages use `../` paths and omit `auth.js`. They load `account.js` with `data-prompt="false"` so a game never opens the username dialog. `leaderboard.html` also uses `data-prompt="false"`.
+Game pages use `../` paths and omit `auth.js`. They load `account.js` with `data-prompt="false"` so a game never opens the username dialog. `leaderboard.html` also uses `data-prompt="false"`. `settings.html` loads `auth.js` (sign in / sign up / out) alongside `account.js`.
+
+Exception: `games/capybara_fruit_merge.html` loads the Supabase SDK unpinned (`@supabase/supabase-js@2`, not the pinned `2.119.2`), has no CSP or `no-referrer` meta tags, and writes `games.merge` to the wallet — but `merge` is **not** in `account.js`'s `GKEYS`, so its earnings are local-only and not synced to the server. It is not covered by `tests/anticheat-static.test.js` and is not linked from `play.html`.
 
 `auth.js` attaches `window.handleSignIn`, `window.handleSignUp`, and `window.handleSignOut`. Each catches network errors, alerts on failure, and returns `true` or `false`. `account.js` wraps `handleSignOut` so pending progress must be acknowledged before the session is destroyed.
 
 Page-specific behavior:
 
 - `index.html`: inline theme toggle; auth dialog calls `handleSignIn` / `handleSignUp`; displays local wallet total and signed-in username.
-- `play.html`: dashboard reads `capycoins_wallet_v1`; shows 7-day chart from `wallet.days`; hides reset for signed-in users; displays sync status; links to all games.
+- `play.html`: dashboard reads `capycoins_wallet_v1`; shows 7-day chart from `wallet.days`; hides reset for signed-in users; displays sync status; links to the 7 main games (clicker, catch, whack, stack, fisher, spin, dash). **Capybara Fruit Merge is not linked here.**
+- `settings.html`: sign in / sign up, change username, light/dark theme, Discord banner. Loads `auth.js` and `account.js`.
 - `leaderboard.html`: calls `CapyAccount.syncNow()` first when signed in, then `get_leaderboard({ max_rows: 50 })`; refreshes every 60 seconds while visible.
 - `help.html`: no Supabase scripts; static rules.
 - Game pages: inline game loop first, then shared scripts at the bottom. The game writes to `localStorage` through its own `addCents()`; `account.js` observes the wallet and syncs later.
@@ -171,6 +174,7 @@ Legacy key: `capycoins_clicker_v1` with shape `{ cents, clicks, best }`. Every r
 | `capycoins_catch_best` | integer string | Capybara Catch |
 | `capycoins_whack_v1` | `{ rounds, whacks, best, streak }` | Whack-A-Capy |
 | `capycoins_fisher_bag_v1` | `{ inv: { itemKey: count }, caught: number }` | Capybara Fisher |
+| `capycoins_merge_best` | integer string | Capybara Fruit Merge (local-only; not in `account.js` `GKEYS`, not synced) |
 | `capycoins_sound` | `"on"` / `"off"` | games with sound |
 | `capycoins_time` | `"day"` / `"night"` | theme |
 | `capycoins-auth` | Supabase session (managed by SDK) | `supabaseClient.js` |
@@ -563,6 +567,7 @@ All payouts are in cents. The table is the quick reference; details follow.
 | Fisher | `LOOT[].c` 5–1000 | loot value on sale | bag `caught`/`inv` | `fisher` |
 | Whack | `VALUE`, `COMBO_STEP`, `BOMB_PENALTY` | 50/80¢ + combo, −150¢ bomb | `capycoins_whack_v1` | `whack` |
 | Spin | `SLICES`, `validPrizeCents` | 3–15 capycoins; server-chosen when signed in | `capycoins_spin_v1` | `spin` |
+| Fruit Merge | `CENTS_PER_POINT = 10` | 10¢ per point at round end; `games.merge` local-only | `capycoins_merge_best` | (not synced) |
 
 ### Capybara Clicker
 
@@ -625,6 +630,13 @@ All payouts are in cents. The table is the quick reference; details follow.
 - The local cache stores cents. Older clients stored capycoins (3–15); values at or below 15 are multiplied by 100 on read.
 - Sign-out is blocked until the pending spin is acknowledged, so a player cannot clear a request by signing out.
 
+### Capybara Fruit Merge (beta, local-only)
+
+- Merge falling fruits into a crate; `score * 10` cents paid at round end (`CENTS_PER_POINT = 10`).
+- Best score stored in `capycoins_merge_best`; earnings also added to `wallet.games.merge` and `wallet.days`.
+- Loads the Supabase SDK unpinned (`@supabase/supabase-js@2`) and has no CSP / `no-referrer` meta tags — does not satisfy the project's security baseline.
+- `merge` is not in `account.js`'s `GKEYS`, so earnings are **local-only** and never sent to `secure_sync_progress`. Not covered by `tests/anticheat-static.test.js`, not linked from `play.html`, and not in `readme.md`'s game list.
+
 ---
 
 ## 11. Security model
@@ -649,7 +661,7 @@ All payouts are in cents. The table is the quick reference; details follow.
 - Game statistics are strictly validated: unknown fields, wrong types, and out-of-range values reject the claim before any award.
 - Daily Spin prizes are generated and recorded by the RPC. The client can only send the request sentinel `1`; legacy prize amounts are treated as requests, never as the payout.
 - `capycoin_claims` is the audit trail; rows with non-empty `rejected` are suspicious.
-- Every page has a restrictive CSP and `no-referrer`.
+- Every page has a restrictive CSP and `no-referrer` **except** `games/capybara_fruit_merge.html`, which has neither meta tag and loads the Supabase SDK unpinned. This is a security baseline violation; restore the tags and pin the SDK if the page is promoted.
 
 ### Client-side anti-cheat (defense in depth only)
 
@@ -691,13 +703,15 @@ node tests/anticheat-static.test.js
 - The pending claim and `crypto.randomUUID` are present.
 - `p_tz_offset` is sent.
 - Auth redirect uses `new URL('index.html', window.location.href)`.
-- Every HTML file has a CSP and a `no-referrer` referrer policy.
-- Supabase JS is pinned (no bare `@supabase/supabase-js@2`).
+- Every HTML file has a CSP and a `no-referrer` referrer policy **except `games/capybara_fruit_merge.html`, which has neither** — the test will fail on that file.
+- Supabase JS is pinned (no bare `@supabase/supabase-js@2`) **except `games/capybara_fruit_merge.html`, which loads `@supabase/supabase-js@2`** — the test will fail on that file too.
 - Every inline script parses as JavaScript.
 - The migration contains RLS, the username column grant, the claims table, the advisory lock, the 50,000 ceiling, the legacy function revokes, `p_tz_offset`, and the stats merge helper. It does not assert the spin sentinel, the spin prize constraint, or the `updated_at` trigger.
 - No `.js`, `.html`, or `.sql` file contains the literal `service role` / `service-role` (a proxy for a leaked key).
 
 The tests are static only. They do not execute the RPC, the browser sync loop, or the spin flow.
+
+**`security_hardening.sql` is missing from disk.** `tests/security-static.test.js` reads it at line 17 (`read('security_hardening.sql')`), so the test throws before any assertions run. `schema.json` is also missing. Restore both from a backup or regenerate them before relying on the tests.
 
 `anticheat-static.test.js` checks the minimum count of `!e.isTrusted` guards per game:
 
@@ -710,6 +724,8 @@ The tests are static only. They do not execute the RPC, the browser sync loop, o
 | Spin | 2 |
 | Stack | 2 |
 | Whack | 4 |
+
+`capybara_fruit_merge.html` is not included in the anticheat test's expected list.
 
 CI currently only runs the Discord notification workflow. Tests are not run automatically; run them manually before deploying.
 
@@ -747,6 +763,7 @@ Rollback: revert the client and re-run the previous migration. The migration pre
 
 These are real issues in the current tree. Fix them deliberately, not accidentally.
 
+0. **`security_hardening.sql` and `schema.json` are missing from disk.** `readme.md` and AGENTS.md reference them, and `tests/security-static.test.js` reads `security_hardening.sql` at line 17, so the test throws before any assertion runs. Restore both from a backup before relying on the tests or doing a fresh deployment.
 1. **Leaderboard SQL is missing from the repo.** `leaderboard.html` calls `get_leaderboard` and `get_my_rank`, and its error text references `supabase_leaderboard.sql`, but no such file exists. The functions are present in the live database (§8.2). A fresh deployment from this repo will not have a working leaderboard.
 2. **The migration cannot change an existing `profiles.clicks` type.** Fresh installs get `integer`; an existing `bigint` column is left alone because type changes can fail with dependent objects and the wider type is harmless. The migration also drops every existing `profiles` policy before creating the current set, so custom policies are removed.
 3. **`p_clicks` is ignored by the RPC.** `account.js` sends click deltas, but the server derives clicks only from clicker awards. Non-clicker clicks never reach `profiles.clicks`.
@@ -757,6 +774,8 @@ These are real issues in the current tree. Fix them deliberately, not accidental
 8. **`schema.json` is an untracked live snapshot and can drift.** §8 records the live schema as of 2026-11-29. `schema.json` still includes legacy tables and functions (`daily_earnings`, `game_earnings`, `giveaway_credits`, `add_cents`, `sync_progress`) that are not part of the current client path. Do not treat it as the source of truth; `security_hardening.sql` is.
 9. **No automated test job.** The two static test scripts are manual and do not exercise the RPC, sync, or spin flow. A typo in an inline script will be caught only if someone runs them.
 10. **No password reset or account management UI.** Supabase handles auth, but the app exposes only sign-up, sign-in, sign-out, and username changes.
+11. **`games/capybara_fruit_merge.html` does not meet the security baseline.** It has no CSP or `no-referrer` meta tags, loads the Supabase SDK unpinned (`@supabase/supabase-js@2`), writes `games.merge` to the wallet but `merge` is not in `account.js`'s `GKEYS` (so earnings are local-only and never synced), and is not covered by `tests/anticheat-static.test.js`, not linked from `play.html`, and not listed in `readme.md`. Restore the tags, pin the SDK, add it to `GKEYS`/sync logic if it should sync, and add it to the anticheat test before promoting it out of beta.
+12. **`settings.html` is not documented in the original page map.** It exists on disk (sign in / sign up, change username, theme, Discord banner) but is absent from AGENTS.md's original repository map and `readme.md`.
 
 ---
 
