@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>capybara memory – capycoins</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🃏</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chewy&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#fff4e6; --peach:#ffdcc4; --pink:#ffb7c5; --matcha:#bfe3b4; --butter:#ffe08a;
+  --cocoa:#4a2c1d; --cocoa-soft:#7a5240;
+  --display:'Chewy','Baloo 2','Comic Sans MS','Chalkboard SE',cursive;
+  --body:'Fredoka','Arial Rounded MT Bold','Nunito','Trebuchet MS',sans-serif;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; font-family:var(--body); color:var(--cocoa); font-size:1.1rem;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255,183,197,.35) 0 2px, transparent 3px) 0 0/46px 46px,
+    radial-gradient(circle at 70% 70%, rgba(255,224,138,.45) 0 2px, transparent 3px) 0 0/46px 46px,
+    linear-gradient(180deg,#fff0dc 0%,#ffe3cf 55%,#ffd3c0 100%);
+  background-attachment:fixed;
+  -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
+}
+a{color:inherit}
+:focus-visible{outline:4px solid var(--pink); outline-offset:4px; border-radius:20px}
+.wrap{max-width:760px; margin:0 auto; padding:0 20px 40px}
+header{display:flex; align-items:center; justify-content:space-between; padding:18px 0; gap:12px}
+.logo{font-family:var(--display); font-size:2rem; text-decoration:none; line-height:1}
+.logo .b{color:#e8788f}
+.back{font-weight:500; text-decoration:none; padding:8px 16px; border:3px solid var(--cocoa); border-radius:999px; background:#fff}
+.back:hover{background:var(--butter)}
+h1{font-family:var(--display); font-weight:400; font-size:clamp(2rem,6vw,3rem); text-align:center; margin:6px 0 4px}
+.beta{font-family:var(--body); font-size:.9rem; font-weight:600; background:var(--butter); border:2px solid var(--cocoa); border-radius:999px; padding:2px 12px; vertical-align:middle}
+.hint{text-align:center; color:var(--cocoa-soft); margin:0 0 20px}
+
+.stats{display:grid; grid-template-columns:1.3fr 1.3fr 1fr 1fr; gap:12px}
+.stat{background:rgba(255,255,255,.85); border:3px solid var(--cocoa); border-radius:22px; padding:10px 14px; text-align:center}
+.stat small{display:block; font-size:.9rem; color:var(--cocoa-soft); font-weight:500}
+.stat strong{font-family:var(--display); font-weight:400; font-size:2rem; line-height:1.1; display:block}
+.stat.coin{background:var(--butter)}
+.stat.coin strong{font-size:2.5rem}
+.bar{height:16px; margin:14px 4px 0; background:#fff; border:3px solid var(--cocoa); border-radius:999px; overflow:hidden}
+.bar i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--pink),#ff9eb5); transition:width .08s}
+.barlabel{text-align:center; font-size:.95rem; color:var(--cocoa-soft); margin:6px 0 0}
+
+
+.toast{position:fixed; left:50%; top:16px; transform:translate(-50%,-90px); background:var(--butter); border:3px solid var(--cocoa); border-radius:999px; padding:8px 22px; font-family:var(--display); font-size:1.4rem; z-index:60; transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.toast.show{transform:translate(-50%,0)}
+
+@media (max-width:600px){ .stats{grid-template-columns:1fr 1fr} }
+
+.stat strong{font-size:1.8rem}
+.stat.coin strong{font-size:2rem}
+.stage{position:relative; margin-top:16px; border:3px solid var(--cocoa); border-radius:26px; overflow:hidden; background:#ffe9d6; box-shadow:0 6px 0 var(--cocoa); touch-action:manipulation; cursor:pointer}
+canvas{display:block; width:100%; height:auto; aspect-ratio:900/300}
+.overlay{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:6px; padding:12px; pointer-events:none; background:rgba(255,244,230,.55)}
+.overlay.hide{display:none}
+.overlay h2{font-family:var(--display); font-weight:400; font-size:clamp(1.6rem,5vw,2.6rem); margin:0; line-height:1.1}
+.overlay p{margin:0; max-width:34ch; color:var(--cocoa); font-weight:500; font-size:clamp(.95rem,2.6vw,1.15rem)}
+.overlay .go{margin-top:6px; background:var(--butter); border:3px solid var(--cocoa); border-radius:999px; padding:6px 20px; font-weight:600}
+.reward{margin:14px 4px 0}
+.reward .bar{margin:0}
+.reward .bar i{background:linear-gradient(90deg,var(--butter),#ffb36b)}
+.keys{text-align:center; color:var(--cocoa-soft); font-size:.95rem; margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){ .toast{transition:none} }
+
+canvas{aspect-ratio:640/520; touch-action:none}
+.stage{max-width:640px; margin:16px auto 0; cursor:pointer}
+.legend{max-width:640px; margin:22px auto 0}
+.legend h2{font-family:var(--display); font-weight:400; font-size:1.8rem; margin:0 0 4px; text-align:center}
+.legend p.sub{text-align:center; margin:0 0 12px; color:var(--cocoa-soft); font-size:1rem}
+.tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:10px}
+.tile{background:rgba(255,255,255,.88); border:3px solid var(--cocoa); border-radius:20px; padding:12px 10px; text-align:center; line-height:1.3; font-size:.95rem}
+.tile .icon{font-size:2rem; display:flex; align-items:flex-end; justify-content:center; margin:0 auto 4px; line-height:1.1; height:58px}
+.tile .icon img{height:44px; width:auto}
+.tile b{font-family:var(--display); font-weight:400; font-size:1.25rem; display:block}
+.tile small{color:var(--cocoa-soft)}
+.overlay{justify-content:flex-start; padding-top:46px}
+.snd{background:none; border:0; font:inherit; font-size:.95rem; color:var(--cocoa-soft); text-decoration:underline dotted; cursor:pointer; margin-left:10px}
+
+.overlay{justify-content:flex-start; padding-top:40px}
+.msg{text-align:center; min-height:1.6em; margin:12px 0 0; font-weight:500; color:var(--cocoa)}
+.msg b{font-family:var(--display); font-weight:400; font-size:1.25rem}
+.panel{max-width:640px; margin:22px auto 0; background:rgba(255,255,255,.88); border:3px solid var(--cocoa); border-radius:26px; padding:16px 18px 18px}
+.panel h2{font-family:var(--display); font-weight:400; font-size:1.8rem; margin:0 0 2px}
+.panel .sub{margin:0 0 12px; color:var(--cocoa-soft); font-size:1rem}
+.bag-head{display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap}
+.btn{font-family:var(--body); font-weight:600; font-size:1.05rem; padding:10px 20px; border-radius:999px; border:3px solid var(--cocoa); background:var(--butter); color:var(--cocoa); box-shadow:0 4px 0 var(--cocoa); cursor:pointer; transition:transform .1s, box-shadow .1s}
+.btn:hover:not(:disabled){transform:translateY(-2px); box-shadow:0 6px 0 var(--cocoa)}
+.btn:active:not(:disabled){transform:translateY(3px); box-shadow:0 1px 0 var(--cocoa)}
+.btn:disabled{opacity:.5; cursor:not-allowed; box-shadow:0 2px 0 var(--cocoa)}
+.items{display:grid; grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); gap:10px; margin-top:12px}
+.item{border:3px solid var(--cocoa); border-radius:18px; padding:8px 8px 10px; text-align:center; background:#fff; font-size:.9rem; line-height:1.25}
+.item img{height:46px; width:auto; max-width:64px; object-fit:contain; display:block; margin:0 auto 2px}
+.item b{font-family:var(--display); font-weight:400; font-size:1.1rem; display:block}
+.item small{color:var(--cocoa-soft); display:block}
+.item .sellbtn{margin-top:6px; font:inherit; font-size:.85rem; font-weight:600; padding:3px 12px; border-radius:999px; border:2px solid var(--cocoa); background:var(--matcha); color:var(--cocoa); cursor:pointer}
+.item .sellbtn:hover{background:var(--butter)}
+.item.new{animation:itempop .7s}
+@keyframes itempop{0%{transform:scale(.8)} 40%{transform:scale(1.12); background:var(--butter)} 100%{transform:scale(1)}}
+.empty{text-align:center; color:var(--cocoa-soft); padding:14px 0 4px}
+.tier{font-family:var(--display); font-size:1.2rem; margin:14px 0 6px}
+.tier span{font-family:var(--body); font-size:.9rem; color:var(--cocoa-soft)}
+.gitems{display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px}
+.gitem{border:2px solid var(--cocoa); border-radius:14px; padding:6px; text-align:center; font-size:.85rem; line-height:1.2; background:#fff}
+.gitem img{height:34px; width:auto; max-width:48px; object-fit:contain; display:block; margin:0 auto 2px}
+.gitem small{display:block; color:var(--cocoa-soft)}
+@media (prefers-reduced-motion:reduce){ .item.new{animation:none} .btn{transition:none} }
+
+.stats.s4{grid-template-columns:1.3fr 1fr 1fr 1fr}
+@media (max-width:600px){.stats.s4{grid-template-columns:1fr 1fr}}
+.lvls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 0}
+.lvl{font:inherit;font-weight:600;font-size:1rem;padding:8px 18px;border-radius:999px;border:3px solid var(--cocoa);background:#fff;color:#4a2c1d;cursor:pointer;box-shadow:0 3px 0 var(--cocoa);line-height:1.2}
+.lvl small{display:block;font-weight:500;font-size:.75rem;color:#7a5240}
+.lvl[aria-pressed=true]{background:var(--butter)}
+.lvl:hover{transform:translateY(-1px)}
+.stage{max-width:620px;margin:16px auto 0;cursor:default;padding:14px}
+.board{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);gap:10px;max-width:560px;margin:0 auto}
+.mc{position:relative;aspect-ratio:1;border:0;background:none;padding:0;cursor:pointer;perspective:700px;-webkit-tap-highlight-color:transparent}
+.mc:focus-visible{outline:4px solid var(--pink);outline-offset:3px;border-radius:18px}
+.mi{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s}
+.mc.up .mi,.mc.done .mi{transform:rotateY(180deg)}
+.mb,.mf{position:absolute;inset:0;border:3px solid #4a2c1d;border-radius:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;overflow:hidden}
+.mb{background:#ffdcc4;background-image:radial-gradient(circle at 25% 25%,rgba(255,255,255,.55) 0 6px,transparent 7px),radial-gradient(circle at 75% 70%,rgba(255,183,197,.6) 0 8px,transparent 9px)}
+.mb:after{content:"";width:34%;aspect-ratio:1;border-radius:50%;background:#ffa534;border:3px solid #4a2c1d}
+.mf{background:#fff;transform:rotateY(180deg)}
+.mf svg,.mf img{width:80%;height:80%;display:block}
+.mc.done .mf{background:#d9f0c8}
+.mc.done{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.08)}}
+.res{pointer-events:auto}
+.rcard{background:#fff7ee;color:#4a2c1d;border:3px solid #4a2c1d;border-radius:22px;box-shadow:0 5px 0 #4a2c1d;padding:12px 18px;margin:8px 0;min-width:240px;text-align:left;font-size:1rem;line-height:1.5}
+.rcard div{display:flex;justify-content:space-between;gap:20px}
+.rcard .tot{border-top:2px dashed rgba(74,44,29,.35);margin-top:4px;padding-top:4px;font-family:var(--display);font-size:1.4rem}
+.stars{font-size:2.2rem;letter-spacing:4px;color:#f6c445;text-shadow:0 2px 0 #4a2c1d}
+.stars i{font-style:normal;color:rgba(74,44,29,.25);text-shadow:none}
+.rbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.rbtns .btn{font-size:1rem;padding:9px 22px}
+.msg{min-height:1.6em;text-align:center;margin:12px 0 0}
+@media (prefers-reduced-motion:reduce){.mi{transition:none}.mc.done{animation:none}}
+</style>
+<script src="../theme.js"></script>
+<script src="../format.js"></script>
+<script>window.CC=function(c){return window.CapyFormat?CapyFormat.cc(c):(c/100).toFixed(2)};</script>
+</head>
+<body>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="wrap">
+ <header><a class="logo" href="../index.html" aria-label="capycoins home"><span>capy</span><span class="b">coins</span></a><a class="back" href="../play.html">← Dashboard</a></header>
+ <h1>capybara memory <span class="beta">BETA</span></h1>
+ <p class="hint">Flip two cards at a time and find the matching pairs. Fewer misses and a faster clear earn more capycoins. No rush!</p>
+ <div class="stats s4">
+  <div class="stat coin"><small>balance (capycoins)</small><strong id="bal">0.00</strong></div>
+  <div class="stat"><small>time</small><strong id="time">0:00</strong></div>
+  <div class="stat"><small>misses</small><strong id="miss">0</strong></div>
+  <div class="stat"><small>pairs</small><strong id="pairs">0/6</strong></div>
+ </div>
+ <div class="lvls" id="lvls" role="group" aria-label="Board size"></div>
+ <div class="stage" id="stage">
+  <div class="board" id="board"></div>
+  <div class="overlay hide res" id="res"></div>
+ </div>
+ <p class="msg" id="msg" aria-live="polite">Flip a card to start the clock.</p>
+ <p class="keys" style="margin-top:0"><button class="snd" id="newgame" type="button" style="margin-left:0">New game</button> · <button class="snd" id="snd" type="button" style="margin-left:0">Sound: on</button></p>
+ <div class="panel"><h2>How rewards work</h2><p class="sub">Every finished board pays out, and you can play as often as you like.</p>
+  <div class="items" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+   <div class="item"><b>Base</b><small>20¢ for every pair on the board</small></div>
+   <div class="item"><b>Accuracy bonus</b><small>Up to +100%. Each miss takes away a share, and it is gone after as many misses as pairs.</small></div>
+   <div class="item"><b>Speed bonus</b><small>Up to +100% for finishing in 3 seconds a pair or less, fading to 0 at 12 seconds a pair.</small></div>
+  </div>
+  <p class="sub" id="maxline" style="margin-top:12px"></p></div>
+</div>
+<script>
+(function(){
+ 'use strict';
+ /* ---------- settings you can change ---------- */
+ const LEVELS={easy:{name:'Easy',pairs:6,cols:4},medium:{name:'Medium',pairs:8,cols:4},hard:{name:'Hard',pairs:12,cols:6}};
+ const BASE_PER_PAIR=20;            // cents per pair
+ const FAST_SEC_PER_PAIR=3, SLOW_SEC_PER_PAIR=12;
+ const MISMATCH_MS=850;             // how long a wrong pair stays visible
+ /* Card pictures are simple shapes for now. To use real artwork later, add an image per card, e.g.
+      SPRITES.orange='../orange.webp'; SPRITES.capy='../capybara.webp';   (any key in FACES below) */
+ const SPRITES={};
+ const FACES=[
+  {k:'orange',name:'orange',svg:'<circle cx="50" cy="55" r="30" fill="#ffa534"/><path d="M50 26 q10-14 25-8 q-8 14-25 8z" fill="#7cc36e"/>'},
+  {k:'lemon',name:'lemon',svg:'<ellipse cx="50" cy="52" rx="35" ry="25" fill="#ffe14d"/><path d="M14 52 l-6 -4 l0 8z" fill="#ffe14d"/>'},
+  {k:'blueberry',name:'blueberry',svg:'<circle cx="50" cy="54" r="24" fill="#5b6fb5"/><polygon points="50,36 44,44 56,44" fill="#3b4a85"/>'},
+  {k:'strawberry',name:'strawberry',svg:'<polygon points="50,84 18,34 82,34" fill="#e8505b"/><rect x="33" y="22" width="34" height="12" rx="6" fill="#7cc36e"/>'},
+  {k:'peach',name:'peach',svg:'<circle cx="50" cy="55" r="30" fill="#ffb3a0"/><path d="M50 26 q12-10 24-2 q-8 14-24 2z" fill="#7cc36e"/>'},
+  {k:'mango',name:'mango',svg:'<ellipse cx="50" cy="52" rx="34" ry="22" transform="rotate(-35 50 52)" fill="#ffb347"/><ellipse cx="58" cy="44" rx="10" ry="6" transform="rotate(-35 58 44)" fill="#ff8a65"/>'},
+  {k:'blackberry',name:'blackberry',svg:'<circle cx="38" cy="42" r="13" fill="#5a3d6b"/><circle cx="62" cy="42" r="13" fill="#5a3d6b"/><circle cx="50" cy="62" r="13" fill="#5a3d6b"/><circle cx="26" cy="64" r="11" fill="#5a3d6b"/><circle cx="74" cy="64" r="11" fill="#5a3d6b"/>'},
+  {k:'grapefruit',name:'grapefruit',svg:'<circle cx="50" cy="52" r="33" fill="#ff8f8f"/><circle cx="50" cy="52" r="23" fill="#ffd1d1"/><path d="M50 29v46M27 52h46M34 36l32 32M66 36l-32 32" stroke-width="2"/>'},
+  {k:'capy',name:'capybara',svg:'<circle cx="28" cy="34" r="9" fill="#a8744a"/><circle cx="72" cy="34" r="9" fill="#a8744a"/><rect x="18" y="32" width="64" height="48" rx="24" fill="#c9915f"/><circle cx="38" cy="54" r="4" fill="#4a2c1d" stroke="none"/><circle cx="62" cy="54" r="4" fill="#4a2c1d" stroke="none"/><ellipse cx="50" cy="66" rx="9" ry="6" fill="#8a5a3a"/>'},
+  {k:'capyhat',name:'capybara with an orange',svg:'<circle cx="28" cy="40" r="9" fill="#a8744a"/><circle cx="72" cy="40" r="9" fill="#a8744a"/><rect x="18" y="38" width="64" height="44" rx="22" fill="#c9915f"/><circle cx="38" cy="58" r="4" fill="#4a2c1d" stroke="none"/><circle cx="62" cy="58" r="4" fill="#4a2c1d" stroke="none"/><ellipse cx="50" cy="70" rx="9" ry="6" fill="#8a5a3a"/><circle cx="50" cy="28" r="12" fill="#ffa534"/>'},
+  {k:'capysleep',name:'sleepy capybara',svg:'<circle cx="28" cy="34" r="9" fill="#a8744a"/><circle cx="72" cy="34" r="9" fill="#a8744a"/><rect x="18" y="32" width="64" height="48" rx="24" fill="#c9915f"/><path d="M32 54 q6 5 12 0M56 54 q6 5 12 0" fill="none"/><ellipse cx="50" cy="68" rx="9" ry="6" fill="#8a5a3a"/>'},
+  {k:'capyblush',name:'blushing capybara',svg:'<circle cx="28" cy="34" r="9" fill="#a8744a"/><circle cx="72" cy="34" r="9" fill="#a8744a"/><rect x="18" y="32" width="64" height="48" rx="24" fill="#c9915f"/><circle cx="38" cy="54" r="4" fill="#4a2c1d" stroke="none"/><circle cx="62" cy="54" r="4" fill="#4a2c1d" stroke="none"/><circle cx="29" cy="64" r="6" fill="#ff9eb5" stroke="none"/><circle cx="71" cy="64" r="6" fill="#ff9eb5" stroke="none"/><path d="M43 68 q7 6 14 0" fill="none"/>'}
+ ];
+ const FACE_BY_KEY={};FACES.forEach(f=>FACE_BY_KEY[f.k]=f);
+
+ /* ---------- wallet (shared with the other pages) ---------- */
+ const KEY='capycoins_wallet_v1',OLD='capycoins_clicker_v1',BEST='capycoins_memory_best',SND='capycoins_sound';
+ const $=id=>document.getElementById(id);
+ const dkey=()=>{const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
+ function readW(){const w={total:0,clicks:0,best:0,days:{},games:{}};
+  try{const s=JSON.parse(localStorage.getItem(KEY)||'null');
+   if(s&&typeof s.total==='number'){w.total=s.total|0;w.clicks=s.clicks|0;w.best=s.best|0;w.days=s.days||{};w.games=s.games||{};}
+   else{const o=JSON.parse(localStorage.getItem(OLD)||'null');if(o){w.total=o.cents|0;w.clicks=o.clicks|0;w.best=o.best|0;w.games.clicker=w.total;}}}catch(e){}
+  return w;}
+ function addCents(c){const w=readW(),k=dkey();w.total+=c;w.days[k]=(w.days[k]|0)+c;w.games.memory=(w.games.memory|0)+c;
+  const keep=Object.keys(w.days).sort().slice(-60),d2={};keep.forEach(x=>{d2[x]=w.days[x]});w.days=d2;
+  try{localStorage.setItem(KEY,JSON.stringify(w));}catch(e){}}
+ const showBal=()=>{$('bal').textContent=CC(readW().total);};
+ addEventListener('capy-wallet-changed',showBal);
+ const fmt=c=>c<100?c+'¢':CC(c)+' capycoins';
+
+ /* ---------- sound + toast ---------- */
+ let muted=false;try{muted=localStorage.getItem(SND)==='off';}catch(e){}
+ $('snd').textContent='Sound: '+(muted?'off':'on');
+ $('snd').addEventListener('click',()=>{muted=!muted;$('snd').textContent='Sound: '+(muted?'off':'on');try{localStorage.setItem(SND,muted?'off':'on');}catch(e){}});
+ let ac=null;
+ function tone(f1,f2,type,dur,vol,delay){ if(muted)return;
+  try{const AC=window.AudioContext||window.webkitAudioContext;if(!ac&&AC)ac=new AC();if(!ac)return;if(ac.state==='suspended')ac.resume();
+   const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);
+   if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.008,t+dur);
+   o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+dur);}catch(e){}}
+ const SFX={flip:()=>tone(520,640,'sine',.07,.08),match:()=>{tone(660,null,'triangle',.12,.14);tone(880,null,'triangle',.16,.14,.09)},miss:()=>tone(260,180,'sine',.18,.08),
+  win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,null,'triangle',.2,.15,i*.09))};
+ const toastEl=$('toast');let tt=null;
+ function toast(m){toastEl.textContent=m;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('show'),2200);}
+
+ /* ---------- rewards ---------- */
+ function reward(P,misses,sec){
+  const base=P*BASE_PER_PAIR;
+  const acc=Math.max(0,1-misses/P);
+  const spd=Math.min(1,Math.max(0,(P*SLOW_SEC_PER_PAIR-sec)/(P*(SLOW_SEC_PER_PAIR-FAST_SEC_PER_PAIR))));
+  const accC=Math.round(base*acc),spdC=Math.round(base*spd);
+  const bonus=acc+spd, stars=bonus>=1.5?3:(bonus>=.75?2:1);
+  return {base:base,accC:accC,spdC:spdC,total:base+accC+spdC,stars:stars,acc:acc,spd:spd};
+ }
+ const maxCents=P=>P*BASE_PER_PAIR*3;
+ $('maxline').textContent='Most you can earn: '+Object.keys(LEVELS).map(k=>LEVELS[k].name+' '+CC(maxCents(LEVELS[k].pairs))).join(' · ')+' capycoins.';
+
+ /* ---------- game ---------- */
+ let level='easy',cards=[],P=6,firstIdx=null,lock=false,matched=0,misses=0,started=false,done=false,elapsed=0,lastTick=0,timer=null;
+ const best=(()=>{try{return JSON.parse(localStorage.getItem(BEST)||'{}')||{};}catch(e){return {};}})();
+ const mmss=s=>Math.floor(s/60)+':'+('0'+Math.floor(s%60)).slice(-2);
+ function faceHTML(k){
+  if(SPRITES[k])return '<img src="'+SPRITES[k]+'" alt="">';
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#4a2c1d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">'+FACE_BY_KEY[k].svg+'</g></svg>';
+ }
+ function drawLevels(){
+  $('lvls').innerHTML='';
+  Object.keys(LEVELS).forEach(k=>{
+   const b=document.createElement('button');b.type='button';b.className='lvl';b.setAttribute('aria-pressed',String(k===level));
+   b.append(LEVELS[k].name+' · '+LEVELS[k].pairs+' pairs');const s=document.createElement('small');s.textContent=best[k]?'best '+mmss(best[k]):'no time yet';b.append(s);
+   b.addEventListener('click',()=>{level=k;drawLevels();newGame();});$('lvls').append(b);
+  });
+ }
+ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+ function updateStats(){$('time').textContent=mmss(elapsed);$('miss').textContent=misses;$('pairs').textContent=matched+'/'+P;}
+ function label(i){const c=cards[i];return 'Card '+(i+1)+', '+(c.matched?'matched, '+FACE_BY_KEY[c.k].name:(c.up?'face up, '+FACE_BY_KEY[c.k].name:'face down'));}
+ function paint(i){const c=cards[i],el=c.el;el.classList.toggle('up',c.up&&!c.matched);el.classList.toggle('done',c.matched);el.setAttribute('aria-label',label(i));}
+ function newGame(){
+  clearInterval(timer);timer=null;
+  const L=LEVELS[level];P=L.pairs;firstIdx=null;lock=false;matched=0;misses=0;started=false;done=false;elapsed=0;
+  const keys=shuffle(FACES.map(f=>f.k)).slice(0,P),deck=shuffle(keys.concat(keys));
+  const board=$('board');board.textContent='';
+  const cols=(L.cols===6&&innerWidth<520)?4:L.cols;board.style.setProperty('--cols',cols);
+  cards=deck.map((k,i)=>{
+   const b=document.createElement('button');b.type='button';b.className='mc';
+   b.innerHTML='<span class="mi"><span class="mb"></span><span class="mf">'+faceHTML(k)+'</span></span>';
+   b.addEventListener('click',()=>flip(i));board.append(b);return {k:k,up:false,matched:false,el:b};
+  });
+  cards.forEach((c,i)=>paint(i));
+  $('res').classList.add('hide');updateStats();$('msg').textContent='Flip a card to start the clock.';
+ }
+ function startTimer(){
+  lastTick=performance.now();
+  timer=setInterval(()=>{const n=performance.now();if(!document.hidden)elapsed+=Math.min(1,(n-lastTick)/1000);lastTick=n;$('time').textContent=mmss(elapsed);},200);
+ }
+ function flip(i){
+  if(lock||done)return;const c=cards[i];if(c.up||c.matched)return;
+  if(!started){started=true;startTimer();}
+  c.up=true;paint(i);SFX.flip();
+  if(firstIdx===null){firstIdx=i;return;}
+  const a=firstIdx,b=i;firstIdx=null;
+  if(cards[a].k===cards[b].k){
+   cards[a].matched=cards[b].matched=true;paint(a);paint(b);matched++;SFX.match();updateStats();
+   $('msg').textContent='A match: '+FACE_BY_KEY[cards[a].k].name+'!';
+   if(matched===P)finish();
+  }else{
+   misses++;lock=true;updateStats();SFX.miss();$('msg').textContent='Not a match. Remember where they are!';
+   setTimeout(()=>{cards[a].up=cards[b].up=false;paint(a);paint(b);lock=false;},MISMATCH_MS);
+  }
+ }
+ function finish(){
+  done=true;clearInterval(timer);timer=null;
+  const sec=Math.round(elapsed*10)/10,r=reward(P,misses,sec);
+  addCents(r.total);showBal();SFX.win();toast('+'+fmt(r.total)+'!');
+  const isBest=!best[level]||sec<best[level];if(isBest){best[level]=Math.max(1,Math.round(sec));try{localStorage.setItem(BEST,JSON.stringify(best));}catch(e){}drawLevels();}
+  const res=$('res');res.textContent='';
+  const h=document.createElement('h2');h.textContent='All matched!';
+  const st=document.createElement('div');st.className='stars';st.setAttribute('aria-label',r.stars+' out of 3 stars');
+  for(let i=0;i<3;i++){const s=document.createElement(i<r.stars?'span':'i');s.textContent='★';st.append(s);}
+  const card=document.createElement('div');card.className='rcard';
+  const row=(a,b,cls)=>{const d=document.createElement('div');if(cls)d.className=cls;const x=document.createElement('span');x.textContent=a;const y=document.createElement('span');y.textContent=b;d.append(x,y);card.append(d);};
+  row('Time',mmss(sec)+(isBest?' (new best!)':''));row('Misses',String(misses));
+  row('Base ('+P+' pairs)','+'+fmt(r.base));row('Accuracy bonus','+'+fmt(r.accC));row('Speed bonus','+'+fmt(r.spdC));row('You earned',fmt(r.total),'tot');
+  const bt=document.createElement('div');bt.className='rbtns';
+  const again=document.createElement('button');again.type='button';again.className='btn';again.textContent='Play again';again.addEventListener('click',newGame);
+  const other=document.createElement('button');other.type='button';other.className='btn soft';other.textContent='Change size';other.addEventListener('click',()=>{res.classList.add('hide');$('lvls').scrollIntoView({behavior:'smooth',block:'center'});$('lvls').querySelector('button').focus();});
+  bt.append(again,other);res.append(h,st,card,bt);res.classList.remove('hide');again.focus();
+  $('msg').textContent='Done! You earned '+fmt(r.total)+'.';
+ }
+ $('newgame').addEventListener('click',newGame);
+ addEventListener('resize',()=>{const L=LEVELS[level],cols=(L.cols===6&&innerWidth<520)?4:L.cols;$('board').style.setProperty('--cols',cols);});
+ drawLevels();newGame();showBal();
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../supabaseClient.js"></script>
+<script src="../account.js" data-prompt="false"></script>
+</body></html>
