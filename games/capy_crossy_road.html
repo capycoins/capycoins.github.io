@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self' blob:">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>capybara crossy road – capycoins</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏞️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chewy&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#fff4e6; --peach:#ffdcc4; --pink:#ffb7c5; --matcha:#bfe3b4; --butter:#ffe08a;
+  --cocoa:#4a2c1d; --cocoa-soft:#7a5240;
+  --display:'Chewy','Baloo 2','Comic Sans MS','Chalkboard SE',cursive;
+  --body:'Fredoka','Arial Rounded MT Bold','Nunito','Trebuchet MS',sans-serif;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; font-family:var(--body); color:var(--cocoa); font-size:1.1rem;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(255,183,197,.35) 0 2px, transparent 3px) 0 0/46px 46px,
+    radial-gradient(circle at 70% 70%, rgba(255,224,138,.45) 0 2px, transparent 3px) 0 0/46px 46px,
+    linear-gradient(180deg,#fff0dc 0%,#ffe3cf 55%,#ffd3c0 100%);
+  background-attachment:fixed;
+  -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
+}
+a{color:inherit}
+:focus-visible{outline:4px solid var(--pink); outline-offset:4px; border-radius:20px}
+.wrap{max-width:760px; margin:0 auto; padding:0 20px 40px}
+header{display:flex; align-items:center; justify-content:space-between; padding:18px 0; gap:12px}
+.logo{font-family:var(--display); font-size:2rem; text-decoration:none; line-height:1}
+.logo .b{color:#e8788f}
+.back{font-weight:500; text-decoration:none; padding:8px 16px; border:3px solid var(--cocoa); border-radius:999px; background:#fff}
+.back:hover{background:var(--butter)}
+h1{font-family:var(--display); font-weight:400; font-size:clamp(2rem,6vw,3rem); text-align:center; margin:6px 0 4px}
+.beta{font-family:var(--body); font-size:.9rem; font-weight:600; background:var(--butter); border:2px solid var(--cocoa); border-radius:999px; padding:2px 12px; vertical-align:middle}
+.hint{text-align:center; color:var(--cocoa-soft); margin:0 0 20px}
+.stats{display:grid; grid-template-columns:1.3fr 1.3fr 1fr; gap:12px}
+.stat{background:rgba(255,255,255,.85); border:3px solid var(--cocoa); border-radius:22px; padding:10px 14px; text-align:center}
+.stat small{display:block; font-size:.9rem; color:var(--cocoa-soft); font-weight:500}
+.stat strong{font-family:var(--display); font-weight:400; font-size:1.8rem; line-height:1.1; display:block}
+.stat.coin{background:var(--butter)}
+.stat.coin strong{font-size:2rem}
+.toast{position:fixed; left:50%; top:16px; transform:translate(-50%,-90px); background:var(--butter); border:3px solid var(--cocoa); border-radius:999px; padding:8px 22px; font-family:var(--display); font-size:1.4rem; z-index:60; transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.toast.show{transform:translate(-50%,0)}
+@media (max-width:600px){ .stats{grid-template-columns:1fr 1fr 1fr} }
+.stage{position:relative; margin-top:16px; border:3px solid var(--cocoa); border-radius:26px; overflow:hidden; background:#ffe9d6; box-shadow:0 6px 0 var(--cocoa); touch-action:none; cursor:none}
+canvas{display:block; width:100%; height:auto; aspect-ratio:640/520; touch-action:none}
+.overlay{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:6px; padding:12px; pointer-events:none; background:rgba(255,244,230,.55)}
+.overlay.hide{display:none}
+.overlay h2{font-family:var(--display); font-weight:400; font-size:clamp(1.6rem,5vw,2.6rem); margin:0; line-height:1.1}
+.overlay p{margin:0; max-width:34ch; color:var(--cocoa); font-weight:500; font-size:clamp(.95rem,2.6vw,1.15rem)}
+.overlay .go{margin-top:8px; background:var(--butter); border:3px solid var(--cocoa); border-radius:999px; padding:6px 20px; font-weight:600; cursor:pointer; display:inline-block; text-decoration:none}
+.hearts{font-size:1.5rem; line-height:1.3; letter-spacing:1px; color:#e8788f; white-space:nowrap}
+.hearts i{font-style:normal; display:inline-block}
+.hearts i.lost{color:#e6cdc2; transform:scale(.8)}
+.keys{text-align:center; color:var(--cocoa-soft); font-size:.95rem; margin:8px 0 0}
+.snd{background:none; border:0; font:inherit; font-size:.95rem; color:var(--cocoa-soft); text-decoration:underline dotted; cursor:pointer; margin-left:8px}
+@media (prefers-reduced-motion:reduce){ .toast{transition:none} }
+</style>
+<script src="../theme.js"></script>
+<script src="../format.js"></script>
+<script>window.CC=function(c){return window.CapyFormat?CapyFormat.cc(c):(c/100).toFixed(2)};</script>
+</head>
+<body>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="wrap">
+  <header>
+    <a class="logo" href="../index.html" aria-label="capycoins home"><span>capy</span><span class="b">coins</span></a>
+    <a class="back" href="../play.html">← Dashboard</a>
+  </header>
+
+  <h1>capybara crossy road <span class="beta">BETA</span></h1>
+  <p class="hint">Hop across an endless river. Land on logs, lily pads and turtles — never in the water, and never on an open croc mouth.</p>
+
+  <div class="stats">
+    <div class="stat coin"><small>run (capycoins)</small><strong id="runEarned">+0.00</strong></div>
+    <div class="stat"><small>rows crossed</small><strong id="rows">0</strong></div>
+    <div class="stat"><small>lives</small><div class="hearts" id="hearts" aria-live="polite"></div></div>
+  </div>
+
+  <div class="stage" id="stage" tabindex="0" role="button" aria-label="Capybara Crossy Road game">
+    <canvas id="cv" width="640" height="520" aria-label="Capybara Crossy Road game"></canvas>
+    <div class="overlay" id="ov">
+      <h2 id="ovt">Ready to cross?</h2>
+      <p id="ovp">Hop with ← ↑ → ↓ or W A S D, or swipe. Land on logs, pads and turtles — never in the water.</p>
+      <span class="go" id="ovg">Click, tap, or press Space to start</span>
+    </div>
+  </div>
+  <p class="keys">Hop: ← ↑ → ↓, W A S D, or swipe · <button class="snd" id="snd" type="button">Sound: on</button></p>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ------------------------------------------------------------------ config */
+  var C = {
+    CELL: 40,                // grid cell in px
+    COLS: 16,                // canvas 640 / 40
+    VISIBLE_ROWS: 13,        // canvas 520 / 40
+    ANCHOR: 10,              // capy screen row (from top of the visible band)
+    LIVES: 3,
+    PAY_PER_ROW: 2,          // cents per new furthest row (batched)
+    ROW_BATCH: 10,           // flush the row bank every 10¢
+    MILESTONE: 10,           // bonus every 10th row
+    MILESTONE_BONUS: 50,     // cents, paid right away
+    HOP_TIME: 0.14,          // seconds per grid hop
+    INVULN_TIME: 1.5,        // seconds of invulnerability after respawn
+    BASE_SPEED: 45,          // lane speed px/s at tier 0
+    MAX_SPEED: 150,          // lane speed cap px/s
+    SPEED_STEP: 26,          // px/s added per difficulty tier
+    GRASS_EVERY: 6,          // a safe grass row every N rows
+    WARN_TIME: 0.7           // warning seconds before a dive / snap
+  };
+  var W = 640, H = 520;
+  var ANCHOR_Y = C.ANCHOR * C.CELL; // fixed screen Y of the capy
+
+  var WATER = '#7fc8e0', WATER_DARK = '#5ea9c4';
+  var GRASS = '#bfe3b4', GRASS_DARK = '#8ec97e';
+  var LOG = '#8d5a3f', LOG_DARK = '#6b412b';
+  var PAD = '#4a9b4a', PAD_DARK = '#2f7a2f';
+  var TURTLE = '#2f5d2f', TURTLE_SHELL = '#1f3d1f';
+  var CROC = '#4a9b4a', CROC_DARK = '#2f7a2f', CROC_SNOUT = '#1f4d1f';
+  var CAPY_BODY = '#a67c5f', CAPY_BELLY = '#e8c49a', CAPY_DARK = '#7a5240';
+
+  var $ = function(id){ return document.getElementById(id); };
+  var cv = $('cv'), ctx = cv.getContext('2d');
+  var stage = $('stage'), ov = $('ov');
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+
+  /* ------------------------------------------------------------------ state */
+  var state = 'ready';       // ready | run | dying | over
+  var lives = C.LIVES;
+  var cy = 0, cx = Math.floor(C.COLLS / 2); // world position (cells)
+  var hop = null;            // {fromX,toX,fromY,toY,t}
+  var invuln = 0;
+  var lastGrassRow = 0;      // respawn checkpoint
+  var lastAwardedRow = 0;    // furthest row we've started paying for
+  var rowBank = 0;           // unflushed per-row cents
+  var runEarned = 0;         // flushed run earnings (cents)
+  var last = 0, overAt = 0;
+  var rowsById = new Map();  // world row -> row data
+
+  /* ------------------------------------------------------------------ helpers */
+  function tier(r){ return Math.floor(Math.max(0, r) / 10); }
+  function laneSpeed(r){
+    var s = C.BASE_SPEED + tier(r) * C.SPEED_STEP;
+    return Math.min(s, C.MAX_SPEED);
+  }
+  function roundRect(x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  /* ------------------------------------------------------------------ world */
+  function genRow(r){
+    var row = { r: r, kind: 'water', lane: null, entities: [] };
+    if (r === 0){ row.kind = 'grass'; return row; }
+    if (r % C.GRASS_EVERY === 0){ row.kind = 'grass'; return row; }
+    row.kind = 'water';
+    var speed = laneSpeed(r);
+    var dir = (r % 2 === 0) ? 1 : -1;
+    var t = tier(r);
+    var gap = CELL * (1.1 + 0.55 * t);
+    if (gap > CELL * 3) gap = CELL * 3;
+    var lanes = ['logs', 'pads', 'turtles', 'crocs'];
+    row.lane = lanes[(r + Math.floor(r / C.GRASS_EVERY) * 3) % 4];
+
+    if (row.lane === 'logs'){
+      var n = 2 + Math.floor(Math.random() * 2);
+      var w = (2 + Math.floor(Math.random() * 3)) * CELL; // 2-4 cells
+      var x = -w;
+      for (var i = 0; i < n && x < W + w; i++){
+        row.entities.push({ type: 'log', x: x, w: w, h: CELL * 0.5, sx: speed * dir });
+        x += w + gap;
+      }
+    } else if (row.lane === 'pads'){
+      var n = 4 + Math.floor(Math.random() * 2);
+      var rad = CELL * 0.3;
+      var x = rad - 20;
+      for (var i = 0; i < n && x < W + rad; i++){
+        row.entities.push({ type: 'pad', x: x, r: rad, sx: (Math.random() * 30 + 15) * (Math.random() < 0.5 ? 1 : -1) * 0.5 });
+        x += rad * 2 + gap;
+      }
+    } else if (row.lane === 'turtles'){
+      var n = 2 + Math.floor(Math.random() * 2);
+      var rad = CELL * 0.3;
+      var x = -rad;
+      for (var i = 0; i < n && x < W + rad; i++){
+        row.entities.push({ type: 'turtle', x: x, r: rad, sx: speed * dir, state: 'up', cycle: Math.random() * 5 });
+        x += rad * 2.2 + gap * 0.6;
+      }
+    } else { // crocs
+      var n = 2;
+      var w = CELL * 2.6;
+      var x = -w;
+      for (var i = 0; i < n && x < W + w; i++){
+        row.entities.push({ type: 'croc', x: x, w: w, h: CELL * 0.5, sx: speed * dir, dir: dir,
+          snoutW: CELL * 1.0, mouthOpen: false, mCycle: Math.random() * 3 });
+        x += w + gap * 1.1;
+      }
+    }
+    return row;
+  }
+  function ensureRow(r){
+    var row = rowsById.get(r);
+    if (!row){ row = genRow(r); rowsById.set(r, row); }
+    return row;
+  }
+  function prune(){
+    var keep = Math.floor(cy) - C.VISIBLE_ROWS - 2;
+    rowsById.forEach(function(_, r){ if (r < keep) rowsById.delete(r); });
+  }
+
+  /* ------------------------------------------------------------------ payouts */
+  function awardLand(){
+    var furthest = Math.floor(cy);
+    if (furthest > lastAwardedRow){
+      for (var r = lastAwardedRow + 1; r <= furthest; r++){
+        rowBank += C.PAY_PER_ROW;
+        if (r % C.MILESTONE === 0 && r > 0) runEarned += C.MILESTONE_BONUS; // paid right away
+      }
+      lastAwardedRow = furthest;
+    }
+    if (rowBank >= C.ROW_BATCH){ runEarned += rowBank; rowBank = 0; } // batched row pay
+    updateHUD();
+  }
+
+  /* ------------------------------------------------------------------ input */
+  function tryHop(dx, dy){
+    if (state !== 'run' || hop || invuln > 0) return;
+    var tx = Math.round(cx) + dx;
+    var ty = Math.floor(cy) + dy;
+    if (tx < 0) tx = 0;
+    if (tx > C.COLLS - 1) tx = C.COLLS - 1;
+    if (ty < 0) ty = 0;
+    if (tx === Math.round(cx) && ty === Math.floor(cy)) return;
+    hop = { fromX: cx, toX: tx, fromY: cy, toY: ty, t: 0 };
+  }
+
+  /* ------------------------------------------------------------------ lifecycle */
+  function beginGame(){
+    if (state === 'run') return;
+    if (state === 'over' && performance.now() - overAt < 450) return;
+    state = 'run';
+    lives = C.LIVES;
+    cy = 0; cx = Math.floor(C.COLLS / 2);
+    lastGrassRow = 0; lastAwardedRow = 0; rowBank = 0; runEarned = 0;
+    hop = null; invuln = 0;
+    rowsById.clear();
+    ov.classList.add('hide');
+    updateHUD();
+  }
+  function showStart(){
+    state = 'ready';
+    ov.style.pointerEvents = 'none'; // let clicks pass through to the stage
+    $('ovt').textContent = 'Ready to cross?';
+    $('ovp').textContent = 'Hop with ← ↑ → ↓ or W A S D, or swipe. Land on logs, pads and turtles — never in the water.';
+    $('ovg').innerHTML = '<span class="go">Click, tap, or press Space to start</span>';
+    ov.classList.remove('hide');
+  }
+  function die(){
+    if (state !== 'run') return;
+    state = 'dying';
+    lives--;
+    hearts();
+    if (lives <= 0){ gameOver(); return; }
+    setTimeout(respawn, 700);
+  }
+  function respawn(){
+    cy = lastGrassRow;
+    cx = Math.floor(C.COLLS / 2);
+    hop = null;
+    invuln = C.INVULN_TIME;
+    state = 'run';
+  }
+  function gameOver(){
+    state = 'over';
+    overAt = performance.now();
+    runEarned += rowBank; rowBank = 0; // flush remaining bank
+    updateHUD();
+    $('ovt').textContent = 'Game over!';
+    $('ovp').textContent = 'You crossed ' + lastAwardedRow + ' rows and earned ' + CC(runEarned) + ' capycoins this run.';
+    ov.style.pointerEvents = 'auto'; // make the buttons clickable
+    var again = document.createElement('button');
+    again.type = 'button'; again.className = 'go';
+    again.textContent = 'Play Again';
+    again.addEventListener('click', function(e){ e.stopPropagation(); beginGame(); });
+    var back = document.createElement('a');
+    back.href = '../play.html'; back.className = 'go';
+    back.textContent = 'Back to Games';
+    back.addEventListener('click', function(e){ e.stopPropagation(); });
+    var ovg = $('ovg');
+    ovg.innerHTML = '';
+    ovg.appendChild(again);
+    ovg.appendChild(document.createTextNode('  '));
+    ovg.appendChild(back);
+    ov.classList.remove('hide');
+  }
+
+  /* ------------------------------------------------------------------ safety / riding */
+  function checkSafety(dt){
+    if (invuln > 0) return;
+    var standRow = Math.round(cy);
+    var row = ensureRow(standRow);
+    var capx = cx * C.CELL;
+    var halfW = 8;
+    var safe = false, carry = 0, lethal = false;
+    if (row.kind === 'grass'){
+      safe = true;
+      if (standRow > lastGrassRow) lastGrassRow = standRow;
+    } else {
+      row.entities.forEach(function(e){
+        var ew = (e.w !== undefined ? e.w : e.r * 2);
+        var ex = e.x;
+        if (!(capx + halfW > ex && capx - halfW < ex + ew)) return;
+        if (e.type === 'pad'){ safe = true; carry = e.sx; }
+        else if (e.type === 'log'){ safe = true; carry = e.sx; }
+        else if (e.type === 'turtle'){
+          if (e.state === 'down'){ lethal = true; } // submerged = drown
+          else { safe = true; carry = e.sx; }
+        }
+        else if (e.type === 'croc'){
+          var zoneStart = e.dir > 0 ? ex + ew - e.snoutW : ex;
+          var zoneEnd = e.dir > 0 ? ex + ew : ex + e.snoutW;
+          if (e.mouthOpen && capx > zoneStart && capx < zoneEnd){ lethal = true; } // open snout
+          else { safe = true; carry = e.sx; } // back is safe
+        }
+      });
+    }
+    if (lethal){ die(); return; }
+    if (safe){
+      cx += carry * dt / C.CELL;
+      if (cx < -0.45 || cx > C.COLLS - 0.55){ die(); return; } // carried off edge
+      if (cx < 0) cx = 0;
+      if (cx > C.COLLS - 1) cx = C.COLLS - 1;
+    } else if (row.kind === 'water'){
+      die(); // landed in water
+    }
+  }
+
+  /* ------------------------------------------------------------------ entity motion */
+  function updateEntities(dt){
+    rowsById.forEach(function(row){
+      row.entities.forEach(function(e){
+        e.x += e.sx * dt;
+        var ew = (e.w !== undefined ? e.w : e.r * 2);
+        if (e.sx > 0 && e.x > W + ew) e.x = -ew;
+        else if (e.sx < 0 && e.x + ew < -40) e.x = W + ew;
+
+        if (e.type === 'turtle'){
+          e.cycle += dt;
+          if (e.state === 'up' && e.cycle > 2.5){ e.state = 'warn'; e.cycle = 0; }
+          else if (e.state === 'warn' && e.cycle > C.WARN_TIME){ e.state = 'down'; e.cycle = 0; }
+          else if (e.state === 'down' && e.cycle > 1.2){ e.state = 'up'; e.cycle = 0; }
+        }
+        if (e.type === 'croc'){
+          e.mCycle += dt;
+          if (!e.mouthOpen && e.mCycle > 2.0){ e.mouthOpen = true; e.mCycle = 0; }
+          else if (e.mouthOpen && e.mCycle > 0.9){ e.mouthOpen = false; e.mCycle = 0; }
+        }
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------------ frame */
+  function update(dt){
+    if (state !== 'run') return;
+    updateEntities(dt);
+    if (hop){
+      hop.t += dt / C.HOP_TIME;
+      if (hop.t > 1) hop.t = 1;
+      cx = hop.fromX + (hop.toX - hop.fromX) * hop.t;
+      cy = hop.fromY + (hop.toY - hop.fromY) * hop.t;
+      if (hop.t >= 1){ hop = null; awardLand(); }
+      return;
+    }
+    checkSafety(dt);
+    if (invuln > 0){ invuln -= dt; if (invuln < 0) invuln = 0; }
+    prune();
+  }
+
+  /* ------------------------------------------------------------------ drawing */
+  function drawBand(row, sy){
+    var y = sy, h = C.CELL;
+    if (row.kind === 'grass'){
+      var g = ctx.createLinearGradient(0, y, 0, y + h);
+      g.addColorStop(0, GRASS); g.addColorStop(1, GRASS_DARK);
+      ctx.fillStyle = g; ctx.fillRect(0, y, W, h);
+      ctx.fillStyle = GRASS_DARK;
+      for (var x = 8; x < W; x += C.CELL * 1.6) ctx.fillRect(x, y + h * 0.5, 7, h * 0.4);
+    } else {
+      var g = ctx.createLinearGradient(0, y, 0, y + h);
+      g.addColorStop(0, WATER); g.addColorStop(1, WATER_DARK);
+      ctx.fillStyle = g; ctx.fillRect(0, y, W, h);
+      ctx.strokeStyle = 'rgba(255,255,255,.10)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (var yy = y + h * 0.25; yy <= y + h; yy += h * 0.33){ ctx.moveTo(0, yy); ctx.lineTo(W, yy); }
+      ctx.stroke();
+    }
+  }
+  function drawLog(e, sy){
+    var x = e.x, y = sy + C.CELL * 0.5;
+    ctx.fillStyle = LOG; roundRect(x, y - e.h / 2, e.w, e.h, e.h / 2); ctx.fill();
+    ctx.strokeStyle = LOG_DARK; ctx.lineWidth = 2; roundRect(x, y - e.h / 2, e.w, e.h, e.h / 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + e.w * 0.3, y - e.h / 2 + 3); ctx.lineTo(x + e.w * 0.3, y + e.h / 2 - 3); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + e.w * 0.7, y - e.h / 2 + 3); ctx.lineTo(x + e.w * 0.7, y + e.h / 2 - 3); ctx.stroke();
+  }
+  function drawPad(e, sy){
+    var x = e.x, y = sy + C.CELL * 0.5, r = e.r;
+    ctx.fillStyle = PAD; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.strokeStyle = PAD_DARK; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+    ctx.fillStyle = PAD_DARK; ctx.beginPath(); ctx.arc(x, y, r * 0.45, 0, 7); ctx.fill();
+  }
+  function drawTurtle(e, sy){
+    if (e.state === 'down') return; // submerged
+    var x = e.x, y = sy + C.CELL * 0.5, r = e.r;
+    ctx.fillStyle = TURTLE; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.fillStyle = TURTLE_SHELL; ctx.beginPath(); ctx.arc(x, y - r * 0.15, r * 0.85, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#163016'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y - r * 0.15, r * 0.5, 0, 7); ctx.stroke();
+    if (e.state === 'warn'){
+      ctx.fillStyle = 'rgba(255,224,138,.65)';
+      ctx.beginPath(); ctx.arc(x, y - r * 0.35, r * 1.2, 0, 7); ctx.fill();
+    }
+  }
+  function drawCroc(e, sy){
+    var x = e.x, y = sy + C.CELL * 0.5;
+    var dir = e.dir, ew = e.w;
+    ctx.fillStyle = CROC; roundRect(x, y - e.h / 2, ew, e.h, e.h / 2); ctx.fill();
+    ctx.strokeStyle = CROC_DARK; ctx.lineWidth = 2; roundRect(x, y - e.h / 2, ew, e.h, e.h / 2); ctx.stroke();
+    // snout triangle at the front
+    var snoutX = dir > 0 ? x + ew : x - e.snoutW;
+    ctx.fillStyle = CROC_SNOUT;
+    ctx.beginPath();
+    ctx.moveTo(snoutX, y - e.h * 0.45);
+    ctx.lineTo(snoutX + (dir > 0 ? e.snoutW : -e.snoutW), y);
+    ctx.lineTo(snoutX, y + e.h * 0.45);
+    ctx.closePath(); ctx.fill();
+    // eye
+    ctx.fillStyle = '#1a1a1a';
+    var ex2 = dir > 0 ? x + ew - e.snoutW * 0.5 : x - e.snoutW * 0.5 + e.snoutW * 0.5;
+    ctx.beginPath(); ctx.arc(ex2, y - e.h * 0.12, C.CELL * 0.05, 0, 7); ctx.fill();
+    if (e.mouthOpen){
+      ctx.fillStyle = '#fff';
+      var n = 4;
+      for (var i = 0; i < n; i++){
+        var tx = snoutX + (dir > 0 ? -e.snoutW + (i + 0.5) * (e.snoutW / n) : e.snoutW - (i + 0.5) * (e.snoutW / n));
+        ctx.beginPath();
+        ctx.moveTo(tx, y - e.h * 0.3);
+        ctx.lineTo(tx, y + e.h * 0.3);
+        ctx.lineTo(tx + (dir > 0 ? 6 : -6), y);
+        ctx.closePath(); ctx.fill();
+      }
+    } else if (e.mCycle > 1.3){ // warning before snap
+      ctx.fillStyle = 'rgba(255,183,197,.55)';
+      ctx.beginPath(); ctx.arc(snoutX + (dir > 0 ? -e.snoutW * 0.5 : e.snoutW * 0.5), y, e.snoutW * 0.75, 0, 7); ctx.fill();
+    }
+  }
+  function drawCapy(){
+    var sx = cx * C.CELL, sy = ANCHOR_Y;
+    if (hop) sy -= Math.sin(hop.t * Math.PI) * 10; // hop bounce
+    var alpha = (invuln > 0 && Math.floor(Date.now() / 80) % 2) ? 0.5 : 1;
+    ctx.globalAlpha = alpha;
+    // shadow
+    ctx.fillStyle = 'rgba(44,28,20,.22)';
+    ctx.beginPath(); ctx.ellipse(sx, sy + 15, C.CELL * 0.32, 7, 0, 0, 7); ctx.fill();
+    // body
+    ctx.fillStyle = CAPY_BODY; roundRect(sx - C.CELL * 0.31, sy - C.CELL * 0.21, C.CELL * 0.62, C.CELL * 0.42, C.CELL * 0.10); ctx.fill();
+    // belly
+    ctx.fillStyle = CAPY_BELLY; ctx.beginPath(); ctx.ellipse(sx, sy + C.CELL * 0.04, C.CELL * 0.44, C.CELL * 0.22, 0, 0, 7); ctx.fill();
+    // head
+    ctx.fillStyle = CAPY_BODY; ctx.beginPath(); ctx.arc(sx, sy - C.CELL * 0.22, C.CELL * 0.27, 0, 7); ctx.fill();
+    // snout
+    ctx.fillStyle = CAPY_BELLY; ctx.beginPath(); ctx.ellipse(sx, sy - C.CELL * 0.16, C.CELL * 0.17, C.CELL * 0.11, 0, 0, 7); ctx.fill();
+    // nose
+    ctx.fillStyle = CAPY_DARK; ctx.beginPath(); ctx.arc(sx + C.CELL * 0.06, sy - C.CELL * 0.19, C.CELL * 0.05, 0, 7); ctx.fill();
+    // eyes
+    ctx.fillStyle = '#1a1a1a';
+    ctx.beginPath(); ctx.arc(sx - C.CELL * 0.10, sy - C.CELL * 0.27, C.CELL * 0.05, 0, 7); ctx.arc(sx + C.CELL * 0.10, sy - C.CELL * 0.27, C.CELL * 0.05, 0, 7); ctx.fill();
+    // ears
+    ctx.fillStyle = CAPY_DARK;
+    ctx.beginPath(); ctx.arc(sx - C.CELL * 0.19, sy - C.CELL * 0.34, C.CELL * 0.09, 0, 7); ctx.arc(sx + C.CELL * 0.19, sy - C.CELL * 0.34, C.CELL * 0.09, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+    var center = Math.floor(cy);
+    for (var r = center - C.VISIBLE_ROWS - 1; r <= center + 4; r++){
+      var row = ensureRow(r);
+      var sy = (cy - r) * C.CELL + ANCHOR_Y;
+      if (sy + C.CELL < -12 || sy > H + 12) continue;
+      drawBand(row, sy);
+      row.entities.forEach(function(e){
+        var ey = sy + C.CELL * 0.5;
+        if (e.type === 'log') drawLog(e, ey);
+        else if (e.type === 'pad') drawPad(e, ey);
+        else if (e.type === 'turtle') drawTurtle(e, ey);
+        else if (e.type === 'croc') drawCroc(e, ey);
+      });
+    }
+    drawCapy();
+  }
+  function updateHUD(){
+    $('runEarned').textContent = '+ ' + CC(runEarned);
+    $('rows').textContent = lastAwardedRow;
+    hearts();
+  }
+  function hearts(){
+    var h = '';
+    for (var i = 0; i < C.LIVES; i++) h += '<i class="' + (i >= lives ? 'lost' : '') + '">♥</i>';
+    $('hearts').innerHTML = h;
+    $('hearts').setAttribute('aria-label', lives + ' lives left');
+  }
+
+  /* ------------------------------------------------------------------ input wiring */
+  document.addEventListener('keydown', function(e){
+    if (!e.isTrusted) return;
+    var k = e.key;
+    if (k === ' ' || k === 'Enter'){ e.preventDefault(); if (state !== 'run') beginGame(); return; }
+    if (state !== 'run') return;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A'){ e.preventDefault(); tryHop(-1, 0); }
+    else if (k === 'ArrowRight' || k === 'd' || k === 'D'){ e.preventDefault(); tryHop(1, 0); }
+    else if (k === 'ArrowUp' || k === 'w' || k === 'W'){ e.preventDefault(); tryHop(0, 1); }
+    else if (k === 'ArrowDown' || k === 's' || k === 'S'){ e.preventDefault(); tryHop(0, -1); }
+  });
+  var touchStart = { x: 0, y: 0 };
+  stage.addEventListener('pointerdown', function(e){
+    if (!e.isTrusted) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    var r = cv.getBoundingClientRect();
+    touchStart.x = e.clientX - r.left;
+    touchStart.y = e.clientY - r.top;
+    if (state !== 'run') beginGame();
+  });
+  stage.addEventListener('pointerup', function(e){
+    if (!e.isTrusted) return;
+    if (state !== 'run') return;
+    var r = cv.getBoundingClientRect();
+    var dx = (e.clientX - r.left) - touchStart.x;
+    var dy = (e.clientY - r.top) - touchStart.y;
+    if (Math.abs(dx) > Math.abs(dy)){
+      if (Math.abs(dx) > 30) tryHop(dx > 0 ? 1 : -1, 0);
+    } else {
+      if (Math.abs(dy) > 30) tryHop(0, dy < 0 ? 1 : -1);
+    }
+  });
+  window.addEventListener('pagehide', function(){
+    // nothing to persist: this run stays in memory only
+  });
+
+  /* ------------------------------------------------------------------ sound setting (not a balance) */
+  var sndOn = true;
+  try { sndOn = localStorage.getItem('capycoins_sound') !== 'off'; } catch (e) {}
+  $('snd').textContent = 'Sound: ' + (sndOn ? 'on' : 'off');
+  $('snd').addEventListener('click', function(){
+    sndOn = !sndOn;
+    try { localStorage.setItem('capycoins_sound', sndOn ? 'on' : 'off'); } catch (e) {}
+    $('snd').textContent = 'Sound: ' + (sndOn ? 'on' : 'off');
+  });
+
+  /* ------------------------------------------------------------------ boot */
+  showStart();
+  function frame(now){
+    var dt = Math.min((now - last) / 1000 || 0, 0.05);
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
+<script src="../supabaseClient.js"></script>
+<script src="../account.js" data-prompt="false"></script>
+</body>
+</html>
