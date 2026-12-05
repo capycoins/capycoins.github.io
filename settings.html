@@ -55,6 +55,11 @@
     button:active, .button:active { transform:translateY(2px); box-shadow:0 1px 0 var(--cocoa); }
     button.primary { background:var(--pink); }
     button.selected { background:var(--butter); }
+    button.danger {
+      background: #ffd9d9;
+      color: #7a1717;
+      border-color: #8a2424;
+    }
     button:focus-visible, a:focus-visible { outline:4px solid var(--pink); outline-offset:3px; }
     #accountStatus { margin:0; color:var(--soft); font-size:1rem; overflow-wrap:anywhere; }
     footer { text-align:center; padding:20px 0 32px; color:var(--soft); font-size:.95rem; }
@@ -321,6 +326,36 @@
             }
           });
           actions.append(signOut);
+          const deleteAccount = document.createElement('button');
+          deleteAccount.textContent = 'Delete account';
+          deleteAccount.className = 'danger';
+
+          deleteAccount.addEventListener('click', async () => {
+              const confirmation = prompt(
+                  'This permanently deletes your Capycoins account.\n\nType DELETE to confirm:'
+              );
+
+              if (confirmation !== 'DELETE') return;
+
+              deleteAccount.disabled = true;
+
+              try {
+                  const { error } = await client.rpc('delete_own_account');
+
+                  if (error) throw error;
+
+                  await client.auth.signOut({ scope: 'local' });
+
+                  alert('Your Capycoins account has been deleted.');
+                  await refreshAccount();
+
+              } catch (error) {
+                  alert('Could not delete account: ' + (error?.message || error));
+                  deleteAccount.disabled = false;
+              }
+          });
+
+          actions.append(deleteAccount);
         } else {
           status.textContent = 'You are not signed in.';
           const signIn = document.createElement('button');
