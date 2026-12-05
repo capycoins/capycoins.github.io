@@ -25,6 +25,8 @@ nav a{text-decoration:none;padding:4px 2px;border-bottom:3px dotted transparent}
 .btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--cocoa)}.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--cocoa)}
 .btn.play{background:var(--pink);font-size:1.5rem;padding:16px 52px}.btn.soft{background:#fff}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.pill{font:inherit;font-weight:600;font-size:1rem;padding:7px 18px;border-radius:999px;border:3px solid var(--cocoa);background:#fff;color:var(--cocoa);cursor:pointer;box-shadow:0 3px 0 var(--cocoa);transition:transform .1s}
+.pill.fill{background:var(--pink)}.pill:hover{transform:translateY(-1px)}.pill:active{transform:translateY(2px);box-shadow:0 1px 0 var(--cocoa)}
 
 
 h1{font-family:var(--display);font-weight:400;font-size:clamp(2.4rem,6vw,3.6rem);margin:6px 0 4px;line-height:1.05;text-align:center}
@@ -68,7 +70,7 @@ html[data-time=night] .status{color:#f3d9e6}
 <div class="wrap">
 <header>
  <a class="logo" href="index.html" aria-label="capycoins home"><span>capy</span><span class="b">coins</span></a>
- <nav aria-label="Main"><a href="index.html">Home</a><a href="play.html">Play</a><a href="leaderboard.html" aria-current="page">Leaderboard</a><button class="mode" id="mode" type="button" aria-label="Switch to evening">🌙</button></nav>
+ <nav aria-label="Main"><a href="index.html">Home</a><a href="play.html">Play</a><a href="leaderboard.html" aria-current="page">Leaderboard</a><a class="pill" href="settings.html">Settings</a></nav>
 </header>
 <main>
  <h1>Leaderboard</h1>
@@ -84,11 +86,8 @@ html[data-time=night] .status{color:#f3d9e6}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
 <script src="supabaseClient.js"></script>
 <script src="account.js" data-prompt="false"></script>
-<script>
-const root=document.documentElement,mb=document.getElementById('mode');
-function setTime(t){root.dataset.time=t;mb.textContent=t==='night'?'☀️':'🌙';mb.setAttribute('aria-label',t==='night'?'Switch to daytime':'Switch to evening');try{localStorage.setItem('capycoins_time',t)}catch(e){}}
-let saved='day';try{saved=localStorage.getItem('capycoins_time')||'day'}catch(e){}
-setTime(saved);mb.addEventListener('click',()=>setTime(root.dataset.time==='night'?'day':'night'));
+<script>const root = document.documentElement;let saved = 'day';try {saved = localStorage.getItem('capycoins_time') || 'day';} catch (e) {}
+root.dataset.time = saved;
 
 const $=id=>document.getElementById(id);
 let client=null;try{client=supabaseClient;}catch(e){}
