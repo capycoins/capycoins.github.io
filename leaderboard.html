@@ -120,7 +120,7 @@ function render(rows){
 async function banner(rows){
  const b=$('banner');b.textContent='';const A=window.CapyAccount;
  if(!A||!A.supported)return;
- if(!A.user){const d=el('div','banner');d.append('Want to be on the board? ');const a=el('a',null,'Sign in');a.href='index.html';d.append(a,' and pick a username.');b.append(d);return;}
+ if(!A.user){const d=el('div','banner');d.append('Want to be on the board? ');const a=el('a',null,'Sign in');a.href='settings.html';d.append(a,' and pick a username.');b.append(d);return;}
  if(!A.profile||!A.profile.username){const d=el('div','banner','Pick a username to join the leaderboard.');const x=el('button',null,'Pick a username');x.type='button';x.addEventListener('click',()=>A.promptUsername(false));d.append(x);b.append(d);return;}
  const me=A.profile.username.toLowerCase();
  if(rows.some(r=>r.username.toLowerCase()===me))return;
