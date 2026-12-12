@@ -1,0 +1,99 @@
+.capy-update-dialog {
+  width:min(440px,calc(100% - 32px));
+  max-width:440px;
+  padding:0;
+  overflow:hidden;
+  border:3px solid #4a2c1d;
+  border-radius:28px;
+  background:#fff4e6;
+  color:#4a2c1d;
+  box-shadow:0 10px 0 #4a2c1d,0 24px 70px rgba(48,28,19,.3);
+  font-family:'Fredoka','Arial Rounded MT Bold','Trebuchet MS',sans-serif;
+}
+.capy-update-dialog::backdrop {
+  background:rgba(38,25,48,.58);
+  backdrop-filter:blur(4px);
+}
+.capy-update-card {
+  padding:30px 28px 26px;
+  text-align:center;
+  background:
+    radial-gradient(circle at 12% 14%,rgba(255,183,197,.45) 0 3px,transparent 4px),
+    linear-gradient(145deg,#fff4e6,#ffe3cf);
+}
+.capy-update-icon {
+  display:grid;
+  place-items:center;
+  width:72px;
+  height:72px;
+  margin:0 auto 12px;
+  border:3px solid #4a2c1d;
+  border-radius:50%;
+  background:#ffe08a;
+  font-size:2.4rem;
+  box-shadow:0 4px 0 #4a2c1d;
+}
+.capy-update-card h2 {
+  margin:0 0 8px;
+  color:#4a2c1d;
+  font-family:'Chewy','Comic Sans MS',cursive;
+  font-size:2rem;
+  font-weight:400;
+}
+.capy-update-card p {
+  margin:0;
+  color:#7a5240;
+  font-size:1.05rem;
+}
+.capy-update-version {
+  display:inline-block;
+  margin-top:12px;
+  padding:4px 12px;
+  border:2px solid #4a2c1d;
+  border-radius:999px;
+  background:#fff;
+  font-weight:600;
+}
+.capy-update-actions {
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:12px;
+  margin-top:24px;
+}
+.capy-update-actions button,
+.capy-update-actions a {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  padding:9px 18px;
+  border:3px solid #4a2c1d;
+  border-radius:999px;
+  box-shadow:0 3px 0 #4a2c1d;
+  color:#4a2c1d;
+  font:600 1rem 'Fredoka','Arial Rounded MT Bold','Trebuchet MS',sans-serif;
+  text-decoration:none;
+  cursor:pointer;
+  transition:transform .12s,box-shadow .12s;
+}
+.capy-update-actions button {
+  background:#fff;
+}
+.capy-update-actions a {
+  background:#ffb7c5;
+}
+.capy-update-actions button:hover,
+.capy-update-actions a:hover {
+  transform:translateY(-2px);
+  box-shadow:0 5px 0 #4a2c1d;
+}
+.capy-update-actions button:focus-visible,
+.capy-update-actions a:focus-visible {
+  outline:4px solid #e8788f;
+  outline-offset:3px;
+}
+@media (prefers-reduced-motion:reduce) {
+  .capy-update-actions button,
+  .capy-update-actions a { transition:none; }
+}

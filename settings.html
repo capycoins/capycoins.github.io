@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+  <link rel="stylesheet" href="update.css">
+  <script src="update.js" defer></script>
   <style>
     :root {
       --cocoa:#4a2c1d; --soft:#7a5240; --pink:#ffb7c5; --butter:#ffe08a;
@@ -206,22 +208,6 @@
     <footer>made with love, oranges, and warm water · capycoins</footer>
     <small class="version" id="version" aria-label="Version">Loading version…</small>
   </div>
-
-  <script>
-    (async () => {
-      const versionLabel = document.getElementById('version');
-      try {
-        const response = await fetch(new URL('version.txt', window.location.href), { cache: 'no-store' });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        const version = (await response.text()).trim();
-        if (!version) throw new Error('version.txt is empty');
-        versionLabel.textContent = 'v' + version;
-      } catch (error) {
-        console.error('Could not load version.txt:', error);
-        versionLabel.textContent = 'Version unavailable';
-      }
-    })();
-  </script>
 
   <dialog id="authDialog" aria-labelledby="authTitle">
     <button class="close" id="authClose" type="button" aria-label="Close">×</button>
