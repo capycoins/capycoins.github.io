@@ -64,6 +64,7 @@
     button:focus-visible, a:focus-visible { outline:4px solid var(--pink); outline-offset:3px; }
     #accountStatus { margin:0; color:var(--soft); font-size:1rem; overflow-wrap:anywhere; }
     footer { text-align:center; padding:20px 0 32px; color:var(--soft); font-size:.95rem; }
+    .version { position:fixed; left:12px; bottom:8px; color:var(--soft); font-size:.75rem; }
     dialog {
       margin:auto; border:3px solid var(--cocoa); border-radius:26px; padding:26px 28px 22px;
       background:#ffffff; color:var(--cocoa); max-width:400px; width:calc(100% - 32px);
@@ -203,7 +204,24 @@
       </section>
     </main>
     <footer>made with love, oranges, and warm water · capycoins</footer>
+    <small class="version" id="version" aria-label="Version">Loading version…</small>
   </div>
+
+  <script>
+    (async () => {
+      const versionLabel = document.getElementById('version');
+      try {
+        const response = await fetch(new URL('version.txt', window.location.href), { cache: 'no-store' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const version = (await response.text()).trim();
+        if (!version) throw new Error('version.txt is empty');
+        versionLabel.textContent = 'v' + version;
+      } catch (error) {
+        console.error('Could not load version.txt:', error);
+        versionLabel.textContent = 'Version unavailable';
+      }
+    })();
+  </script>
 
   <dialog id="authDialog" aria-labelledby="authTitle">
     <button class="close" id="authClose" type="button" aria-label="Close">×</button>
