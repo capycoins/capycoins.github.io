@@ -80,8 +80,11 @@
 .capy-update-actions button {
   background:#fff;
 }
-.capy-update-actions a {
+.capy-update-actions button.capy-update-install {
   background:#ffb7c5;
+}
+.capy-update-actions a {
+  background:#fff;
 }
 .capy-update-actions button:hover,
 .capy-update-actions a:hover {

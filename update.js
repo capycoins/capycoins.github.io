@@ -3,6 +3,8 @@
   const RELEASE_URL = 'https://github.com/capycoins/app/releases/latest';
   const VERSION_RE = /^\d+\.\d+\.\d+$/;
   const versionLabel = document.getElementById('version');
+  const updateButton = document.getElementById('updateButton');
+  const updateStatus = document.getElementById('updateStatus');
 
   function parseVersion(version) {
     if (!VERSION_RE.test(version)) return null;
@@ -29,17 +31,58 @@
         <h2 id="capyUpdateTitle">A fresh update is ready!</h2>
         <p>You’re using v${installedVersion}. Capycoins v${latestVersion} is waiting for you.</p>
         <span class="capy-update-version">New version · v${latestVersion}</span>
+        <p class="capy-update-status" role="status" aria-live="polite"></p>
         <div class="capy-update-actions">
           <button type="button" class="capy-update-later">Maybe later</button>
-          <a href="${RELEASE_URL}" target="_blank" rel="noopener noreferrer">View update</a>
+          <button type="button" class="capy-update-install">Update</button>
+          <a href="${RELEASE_URL}" target="_blank" rel="noopener noreferrer">Release page</a>
         </div>
       </div>`;
     document.body.appendChild(dialog);
     dialog.querySelector('.capy-update-later').addEventListener('click', () => dialog.close());
+    dialog.querySelector('.capy-update-install').addEventListener('click', event => {
+      requestUpdate(event.currentTarget, dialog.querySelector('.capy-update-status'));
+    });
     dialog.addEventListener('click', event => {
       if (event.target === dialog) dialog.close();
     });
     dialog.showModal();
+  }
+
+  async function requestUpdate(button, status) {
+    const invoke = window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke;
+    if (typeof invoke !== 'function') {
+      status.textContent = 'Manual updates are available in the desktop app.';
+      return;
+    }
+
+    const originalText = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Checking...';
+    status.textContent = 'Checking for updates...';
+    try {
+      const installedVersion = window.__TAURI__.app && typeof window.__TAURI__.app.getVersion === 'function'
+        ? await window.__TAURI__.app.getVersion()
+        : null;
+      const updateVersion = await invoke('check_and_install_update');
+      if (updateVersion) {
+        status.textContent = `Installing v${updateVersion}. Capycoins will restart when ready.`;
+      } else {
+        status.textContent = installedVersion
+          ? `You’re up to date (v${installedVersion}).`
+          : 'You’re up to date.';
+      }
+    } catch (error) {
+      console.error('Could not install Capycoins update:', error);
+      status.textContent = 'Update failed: ' + (error && error.message ? error.message : String(error));
+    } finally {
+      button.disabled = false;
+      button.textContent = originalText;
+    }
+  }
+
+  if (updateButton && updateStatus) {
+    updateButton.addEventListener('click', () => requestUpdate(updateButton, updateStatus));
   }
 
   async function checkForUpdate() {
