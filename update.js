@@ -74,7 +74,18 @@
       }
     } catch (error) {
       console.error('Could not install Capycoins update:', error);
-      status.textContent = 'Update failed: ' + (error && error.message ? error.message : String(error));
+      const message = error && error.message ? error.message : String(error);
+      if (/command .*not found/i.test(message)) {
+        status.textContent = 'This desktop build does not support one-click updates yet. Install a newer version to use this button.';
+        const releaseLink = document.createElement('a');
+        releaseLink.href = RELEASE_URL;
+        releaseLink.target = '_blank';
+        releaseLink.rel = 'noopener noreferrer';
+        releaseLink.textContent = 'Open releases';
+        status.append(' ', releaseLink);
+      } else {
+        status.textContent = 'Update failed: ' + message;
+      }
     } finally {
       button.disabled = false;
       button.textContent = originalText;
