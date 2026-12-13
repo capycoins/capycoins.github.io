@@ -9,6 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chewy&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+  <link rel="stylesheet" href="update.css">
+  <script src="update.js" defer></script>
   <style>
     :root {
       --cocoa:#4a2c1d; --soft:#7a5240; --pink:#ffb7c5; --butter:#ffe08a;
@@ -64,6 +66,7 @@
     button:focus-visible, a:focus-visible { outline:4px solid var(--pink); outline-offset:3px; }
     #accountStatus { margin:0; color:var(--soft); font-size:1rem; overflow-wrap:anywhere; }
     footer { text-align:center; padding:20px 0 32px; color:var(--soft); font-size:.95rem; }
+    .version { position:fixed; left:12px; bottom:8px; color:var(--soft); font-size:.75rem; }
     dialog {
       margin:auto; border:3px solid var(--cocoa); border-radius:26px; padding:26px 28px 22px;
       background:#ffffff; color:var(--cocoa); max-width:400px; width:calc(100% - 32px);
@@ -117,6 +120,14 @@
           <div class="actions" role="group" aria-label="Color mode">
             <button id="lightButton" type="button">Light</button>
             <button id="darkButton" type="button">Dark</button>
+          </div>
+        </div>
+
+        <div class="setting">
+          <h2>Software updates</h2>
+          <p class="description" id="updateStatus" role="status" aria-live="polite">Check for and install the latest version now.</p>
+          <div class="actions">
+            <button class="primary" id="updateButton" type="button">Update</button>
           </div>
         </div>
 
@@ -203,6 +214,7 @@
       </section>
     </main>
     <footer>made with love, oranges, and warm water · capycoins</footer>
+    <small class="version" id="version" aria-label="Version">Loading version…</small>
   </div>
 
   <dialog id="authDialog" aria-labelledby="authTitle">

@@ -121,17 +121,22 @@ h1{font-family:var(--display); font-weight:400; font-size:clamp(2rem,6vw,3rem); 
 
 <script>
 (function(){
-  var PER=5;   /* cents earned per click */
-  /* macro check settings */
-  var MAX_CPS=25;          /* more clicks per second than this ... */
-  var SPEED_MS=3000;       /* ... for this long starts a check */
+  var PER=5;
+  var MAX_CPS=25;
+  var SPEED_MS=1500;       /* ... for this long starts a check */
+  var RAPID_CPS=15;
+  var RAPID_MS=5000;
+  var CADENCE_CLICKS=40;   /* sustained, low-variation intervals can indicate automation */
+  var CADENCE_MIN_CPS=5;
+  var CADENCE_MAX_CV=0.08;
+  var CADENCE_WINDOW_MS=10000;
   var ACTIVE_MS=600000;    /* or 10 minutes of clicking since the last check */
   var CHECK_MS=10000;      /* time you get to press the button */
   var LOCK_MS=120000;      /* clicking pauses this long if the check is ignored */
   var CHK_KEY='capycoins_clicker_check', LOCK_KEY='capycoins_clicker_lock';
-  var check=null, lockedUntil=0, highSince=null, activeMs=0, lastHit=0, checkTimer=null, lockTimer=null;
+  var check=null, lockedUntil=0, highSince=null, rapidSince=null, activeMs=0, lastHit=0, checkTimer=null, lockTimer=null;
   var KEY='capycoins_wallet_v1', OLD='capycoins_clicker_v1', days={}, games={};
-  var cents=0, clicks=0, best=0, times=[], saveTimer=null, anim=null, tilt=1, toastTimer=null;
+  var cents=0, clicks=0, best=0, times=[], cadenceTimes=[], saveTimer=null, anim=null, tilt=1, toastTimer=null;
   var $=function(id){return document.getElementById(id)};
   var btn=$('capy'), elCoins=$('coins'), elCps=$('cps'), elBest=$('best'),
       elCents=$('cents'), elTogo=$('togo'), elFill=$('fill'), bar=document.querySelector('.bar'), toast=$('toast');
@@ -224,6 +229,7 @@ h1{font-family:var(--display); font-weight:400; font-size:clamp(2rem,6vw,3rem); 
     if(check || Date.now()<lockedUntil) return;
     save();
     check={t0:performance.now()};
+    highSince=null; rapidSince=null;
     try{localStorage.setItem(CHK_KEY,String(Date.now()));}catch(e){}
     clearInterval(lockTimer);
     mTxt.textContent='Are you using a macro? Click the button below if you are not.';
@@ -252,14 +258,15 @@ h1{font-family:var(--display); font-weight:400; font-size:clamp(2rem,6vw,3rem); 
   window.onBoxChecked = function(){
     if(window.grecaptcha && grecaptcha.getResponse().length !== 0){
       $('captchaContainer').style.display='none';
-      check=null; highSince=null; activeMs=0; lastHit=0; times=[];
+      check=null; highSince=null; rapidSince=null; activeMs=0; lastHit=0; times=[];
+      cadenceTimes=[];
       try{localStorage.removeItem(CHK_KEY);}catch(e){}
       mTxt.textContent='Thanks! You are good to go.'; mSub.textContent='';
       setTimeout(function(){ if(!check && Date.now()>=lockedUntil) macro.hidden=true; },1400);
     }
   };
   function failCheck(){
-    clearInterval(checkTimer); check=null; highSince=null; times=[];
+    clearInterval(checkTimer); check=null; highSince=null; rapidSince=null; times=[]; cadenceTimes=[];
     lockedUntil=Date.now()+LOCK_MS;
     try{localStorage.setItem(LOCK_KEY,String(lockedUntil)); localStorage.removeItem(CHK_KEY);}catch(e){}
     showLock();
@@ -279,6 +286,21 @@ h1{font-family:var(--display); font-weight:400; font-size:clamp(2rem,6vw,3rem); 
     if(Date.now()<lockedUntil){ showLock(); return true; }
     return false;
   }
+  function hasRegularCadence(){
+    if(cadenceTimes.length<CADENCE_CLICKS+1) return false;
+    var intervals=[], total=0;
+    for(var i=1;i<cadenceTimes.length;i++){
+      var interval=cadenceTimes[i]-cadenceTimes[i-1];
+      intervals.push(interval); total+=interval;
+    }
+    var mean=total/intervals.length;
+    if(mean<=0 || 1000/mean<CADENCE_MIN_CPS) return false;
+    var variance=0;
+    intervals.forEach(function(interval){variance+=Math.pow(interval-mean,2)});
+    var coefficientOfVariation=Math.sqrt(variance/intervals.length)/mean;
+    return cadenceTimes[cadenceTimes.length-1]-cadenceTimes[0]>=8000 &&
+      coefficientOfVariation<=CADENCE_MAX_CV;
+  }
   mBtn.addEventListener('click',function(e){ if(!e.isTrusted) return; if(check) passCheck(); });
   if(Date.now()<lockedUntil) showLock();
 
@@ -292,6 +314,9 @@ h1{font-family:var(--display); font-weight:400; font-size:clamp(2rem,6vw,3rem); 
     if(blocked()) return;
     var tnow=performance.now();
     if(lastHit && tnow-lastHit<5000) activeMs+=tnow-lastHit;
+    if(lastHit && tnow-lastHit<=1500) cadenceTimes.push(tnow);
+    else cadenceTimes=[tnow];
+    while(cadenceTimes.length && tnow-cadenceTimes[0]>CADENCE_WINDOW_MS) cadenceTimes.shift();
     lastHit=tnow;
     var before=cents; cents+=PER; clicks++;
     unsaved.c+=PER; unsaved.k++; var k=dkey(); unsaved.d[k]=(unsaved.d[k]|0)+PER;
@@ -300,7 +325,7 @@ h1{font-family:var(--display); font-weight:400; font-size:clamp(2rem,6vw,3rem); 
     if(Math.floor(cents/100)>Math.floor(before/100)) showToast();
     render();
     if(clicks%25===0) save();
-    if(activeMs>=ACTIVE_MS) startCheck();
+    if(activeMs>=ACTIVE_MS || hasRegularCadence()) startCheck();
   }
 
   btn.addEventListener('pointerdown',function(e){
@@ -328,6 +353,8 @@ h1{font-family:var(--display); font-weight:400; font-size:clamp(2rem,6vw,3rem); 
     if(!check && Date.now()>=lockedUntil){
       if(c>MAX_CPS){ if(highSince===null) highSince=now; else if(now-highSince>=SPEED_MS) startCheck(); }
       else highSince=null;
+      if(c>=RAPID_CPS){ if(rapidSince===null) rapidSince=now; else if(now-rapidSince>=RAPID_MS) startCheck(); }
+      else rapidSince=null;
     }
   },100);
 
