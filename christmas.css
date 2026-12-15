@@ -1,0 +1,64 @@
+/* capycoins Christmas event styles — loaded by christmas.js only while the event is on. */
+.capy-xmas-banner {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 22px 44px 10px;
+  border-bottom: 3px solid #4a2c1d;
+  background:
+    radial-gradient(circle at 10px 6px, #e23b3b 0 4px, transparent 5px),
+    radial-gradient(circle at 26px 6px, #f2b705 0 4px, transparent 5px),
+    radial-gradient(circle at 42px 6px, #2e9e5b 0 4px, transparent 5px),
+    linear-gradient(180deg, #fff4e6, #ffe3cf);
+  background-size: 52px 12px, 52px 12px, 52px 12px, 100% 100%;
+  background-repeat: repeat-x, repeat-x, repeat-x, no-repeat;
+  color: #4a2c1d;
+  font-family: 'Fredoka', 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
+  font-weight: 600;
+  font-size: 1rem;
+  text-align: center;
+}
+.capy-xmas-banner a {
+  color: #4a2c1d;
+  text-decoration: none;
+  padding: 2px 12px;
+  border: 2px solid #4a2c1d;
+  border-radius: 999px;
+  background: #ffe08a;
+  box-shadow: 0 2px 0 #4a2c1d;
+  white-space: nowrap;
+}
+.capy-xmas-banner a:hover { transform: translateY(-1px); }
+.capy-xmas-banner .capy-xmas-close {
+  position: absolute;
+  top: 14px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #4a2c1d;
+  border-radius: 50%;
+  background: #fff;
+  color: #4a2c1d;
+  font: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.capy-xmas-snow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 9999;
+}
+html.xmas ::selection { background: #ffb7c5; }
+html.xmas .card,
+html.xmas .panel { border-top-color: #b23a2e; }
+@media (prefers-reduced-motion: reduce) {
+  .capy-xmas-banner a { transition: none; }
+}

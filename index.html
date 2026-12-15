@@ -114,7 +114,7 @@ dialog .row{margin-top:18px}
 <script>window.CC=function(c){return window.CapyFormat?CapyFormat.cc(c):(c/100).toFixed(2)};</script>
 <link rel="stylesheet" href="update.css">
 <script src="update.js" defer></script>
-</head><body>
+<script src="christmas.js"></script></head><body>
 <div class="hills" aria-hidden="true"></div>
 <div class="christmas-lights" id="christmasLights" aria-hidden="true" hidden></div>
 <span class="fly" style="left:12%;top:30%"></span><span class="fly" style="left:80%;top:20%;animation-delay:-2s"></span><span class="fly" style="left:55%;top:60%;animation-delay:-4s"></span><span class="fly" style="left:30%;top:75%;animation-delay:-1s"></span>
@@ -180,7 +180,7 @@ function christmasMessage(now=new Date()){
  const days=Math.round((Date.UTC(year,11,25)-Date.UTC(year,month,day))/86400000);
  return days+' day'+(days===1?'':'s')+' till Christmas';
 }
-function updateChristmasTree(){const show=new Date().getMonth()===11;christmasTree.hidden=!show;christmasLights.hidden=!show;scene.classList.toggle('has-christmas',show);}
+function updateChristmasTree(){const show=window.CapyXmas?CapyXmas.on:new Date().getMonth()===11;christmasTree.hidden=!show;christmasLights.hidden=!show;scene.classList.toggle('has-christmas',show);}
 updateChristmasTree();addEventListener('focus',updateChristmasTree);document.addEventListener('visibilitychange',updateChristmasTree);setInterval(updateChristmasTree,60000);
 function setNote(){
  let total=0;try{const w=JSON.parse(localStorage.getItem('capycoins_wallet_v1')||'null');total=(w&&w.total)||0;}catch(e){}
