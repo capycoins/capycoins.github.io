@@ -23,7 +23,7 @@
       override = localStorage.getItem(overrideKey);
     }
   } catch {
-    if (requested !== 'on' && requested !== 'off') override = null;
+    if (requested === 'on' || requested === 'off') override = requested;
   }
 
   function isInSeason(date) {
@@ -34,6 +34,9 @@
   }
 
   const api = Object.freeze({
+    inSeason(date = new Date()) {
+      return isInSeason(date);
+    },
     get on() {
       if (override === 'on') return true;
       if (override === 'off') return false;

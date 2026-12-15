@@ -114,6 +114,7 @@ canvas{aspect-ratio:640/520; touch-action:none}
 @media (prefers-reduced-motion:reduce){ .item.new{animation:none} .btn{transition:none} }
 </style>
 <script src="../theme.js"></script>
+<script src="../christmas.js"></script>
 <script src="../format.js"></script>
 <script>window.CC=function(c){return window.CapyFormat?CapyFormat.cc(c):(c/100).toFixed(2)};</script>
 </head>
@@ -187,7 +188,20 @@ canvas{aspect-ratio:640/520; touch-action:none}
       "jewel": {"w": 150, "h": 150, "src": "../images/Ruby.png"}, 
       "tooth": {"w": 150, "h": 141, "src": "../images/Shark_tooth.png"}, 
       "coin_bronze": {"w": 150, "h": 144, "src": "../images/Copper_coin.png"}, 
-      "bobber": {"w": 64, "h": 90, "src": "../images/Bobber.png"}
+      "bobber": {"w": 64, "h": 90, "src": "../images/Bobber.png"},
+      "xmas_wreath": {"w": 150, "h": 133, "src": "../images/Xmas_Wreath.png"},
+      "xmas_star": {"w": 150, "h": 142, "src": "../images/Xmas_Star.png"},
+      "xmas_snowflake": {"w": 145, "h": 150, "src": "../images/Xmas_Snowflake.png"},
+      "xmas_hat": {"w": 150, "h": 111, "src": "../images/Xmas_Santa_Hat.png"},
+      "xmas_orn_red": {"w": 137, "h": 150, "src": "../images/Xmas_Ornament_Red.png"},
+      "xmas_orn_green": {"w": 130, "h": 150, "src": "../images/Xmas_Ornament_Green.png"},
+      "xmas_orn_striped": {"w": 130, "h": 150, "src": "../images/Xmas_Ornament_Striped.png"},
+      "xmas_orn_blue": {"w": 130, "h": 150, "src": "../images/Xmas_Ornament_Blue.png"},
+      "xmas_tree": {"w": 125, "h": 150, "src": "../images/Xmas_tree.png"},
+      "xmas_holly": {"w": 150, "h": 104, "src": "../images/Xmas_Holly.png"},
+      "xmas_cane": {"w": 111, "h": 150, "src": "../images/Xmas_Candy_Cane.png"},
+      "xmas_bell": {"w": 137, "h": 150, "src": "../images/Xmas_Bell.png"},
+      "xmas_ginger": {"w": 141, "h": 150, "src": "../images/Xmas_Gingerbread.png"}
     }
   };
   /* ---------- loot table (edit values / weights here; weights add up to 1000 = 100%) ---------- */
@@ -210,10 +224,30 @@ canvas{aspect-ratio:640/520; touch-action:none}
     {k:'jewel',  name:'Jewel',            c:500,  w:9,  t:3, sp:'jewel'},
     {k:'tooth',  name:'Shark tooth',      c:1000, w:6,  t:3, sp:'tooth'}
   ];
-  const BY_KEY={}; let TOTAL_W=0; LOOT.forEach(l=>{BY_KEY[l.k]=l; TOTAL_W+=l.w;});
+  /* ---------- Christmas event loot (only drops while CapyXmas.on; see ../christmas.js) ----------
+     x:true marks seasonal items. They stay sellable after the event ends, they just stop dropping. */
+  const XMAS=[
+    {k:'x_cane',   name:'Candy cane',       c:60,   w:28, t:1, x:true, sp:'xmas_cane'},
+    {k:'x_flake',  name:'Snowflake',        c:90,   w:28, t:1, x:true, sp:'xmas_snowflake'},
+    {k:'x_holly',  name:'Holly',            c:140,  w:26, t:1, x:true, sp:'xmas_holly'},
+    {k:'x_orn_r',  name:'Red ornament',     c:200,  w:24, t:1, x:true, sp:'xmas_orn_red'},
+    {k:'x_orn_g',  name:'Green ornament',   c:225,  w:24, t:1, x:true, sp:'xmas_orn_green'},
+    {k:'x_orn_s',  name:'Striped ornament', c:250,  w:24, t:1, x:true, sp:'xmas_orn_striped'},
+    {k:'x_orn_b',  name:'Blue ornament',    c:275,  w:24, t:1, x:true, sp:'xmas_orn_blue'},
+    {k:'x_hat',    name:'Santa hat',        c:375,  w:20, t:2, x:true, sp:'xmas_hat'},
+    {k:'x_ginger', name:'Gingerbread man',  c:400,  w:20, t:2, x:true, sp:'xmas_ginger'},
+    {k:'x_tree',   name:'Christmas tree',   c:450,  w:18, t:2, x:true, sp:'xmas_tree'},
+    {k:'x_wreath', name:'Wreath',           c:475,  w:16, t:2, x:true, sp:'xmas_wreath'},
+    {k:'x_bell',   name:'Golden bell',      c:600,  w:8,  t:3, x:true, sp:'xmas_bell'},
+    {k:'x_star',   name:'Golden star',      c:1250, w:4,  t:3, x:true, sp:'xmas_star'}
+  ];
+  const XMAS_ON=!!(window.CapyXmas&&window.CapyXmas.on);
+  const ALL_LOOT=LOOT.concat(XMAS);                       // everything that can exist in a bag
+  const DROPS=XMAS_ON?ALL_LOOT:LOOT;                       // everything that can drop right now
+  const BY_KEY={}; let TOTAL_W=0; ALL_LOOT.forEach(l=>{BY_KEY[l.k]=l;}); DROPS.forEach(l=>{TOTAL_W+=l.w;});
   const BITE_WINDOW=1.4;                    // seconds you have to click once the bobber starts bobbing a lot
   const fmt=c=>c<100?c+'¢':CC(c)+(c===100?' capycoin':' capycoins');
-  function roll(){let r=Math.random()*TOTAL_W; for(const l of LOOT){r-=l.w; if(r<=0) return l;} return LOOT[0];}
+  function roll(){let r=Math.random()*TOTAL_W; for(const l of DROPS){r-=l.w; if(r<=0) return l;} return DROPS[0];}
 
   /* ---------- shared wallet ---------- */
   const KEY='capycoins_wallet_v1', OLD='capycoins_clicker_v1', BAG_KEY='capycoins_fisher_bag_v1', SND_KEY='capycoins_sound';
@@ -245,7 +279,7 @@ canvas{aspect-ratio:640/520; touch-action:none}
   const SRC=n=>DATA.sprites[n].src;
 
   function renderBag(){
-    const keys=LOOT.filter(l=>bag[l.k]>0);
+    const keys=ALL_LOOT.filter(l=>bag[l.k]>0);
     $('bag').innerHTML=keys.length?keys.map(l=>
       '<div class="item'+(l.k===lastKey?' new':'')+'"><img src="'+SRC(l.sp)+'" alt=""><b>'+l.name+' ×'+bag[l.k]+'</b>'+
       '<small>'+fmt(l.c)+' each</small><button class="sellbtn" type="button" data-k="'+l.k+'">Sell for '+fmt(l.c*bag[l.k])+'</button></div>'
@@ -269,11 +303,17 @@ canvas{aspect-ratio:640/520; touch-action:none}
   // loot guide
   (function(){
     let h='';
+    const P=w=>(w/TOTAL_W*100).toFixed(1)+'%';
+    const card=l=>'<div class="gitem"><img src="'+SRC(l.sp)+'" alt=""><b>'+l.name+'</b><small>'+fmt(l.c)+'</small><small>'+P(l.w)+'</small></div>';
     TIERS.forEach((name,t)=>{
-      const items=LOOT.filter(l=>l.t===t), pct=items.reduce((s,l)=>s+l.w,0)/10;
-      h+='<div class="tier">'+name+' <span>· '+pct.toFixed(1)+'% of catches</span></div><div class="gitems">'+
-        items.map(l=>'<div class="gitem"><img src="'+SRC(l.sp)+'" alt=""><b>'+l.name+'</b><small>'+fmt(l.c)+'</small><small>'+(l.w/10).toFixed(1)+'%</small></div>').join('')+'</div>';
+      const items=LOOT.filter(l=>l.t===t), pct=items.reduce((s,l)=>s+l.w,0)/TOTAL_W*100;
+      h+='<div class="tier">'+name+' <span>· '+pct.toFixed(1)+'% of catches</span></div><div class="gitems">'+items.map(card).join('')+'</div>';
     });
+    if(XMAS_ON){
+      const xp=XMAS.reduce((s,l)=>s+l.w,0)/TOTAL_W*100;
+      h+='<div class="tier">🎄 Christmas loot <span>· limited time · '+xp.toFixed(1)+'% of catches</span></div><div class="gitems">'+
+        XMAS.slice().sort((a,b)=>a.c-b.c).map(card).join('')+'</div>';
+    }
     $('guide').innerHTML=h;
   })();
 
@@ -348,7 +388,7 @@ canvas{aspect-ratio:640/520; touch-action:none}
     ripple(BX,BY,true); burst(BX,BY,['#fff','#cfeef7','#9fd8e8'],14,2.6);
     if(catchItem.t>=2){SFX.rare(); burst(BX,BY,['#ffe08a','#ffb7c5','#fff'],16,3);} else SFX.catch();
     setMsg('You caught: <b>'+catchItem.name+'</b> ('+fmt(catchItem.c)+')');
-    if(catchItem.t===3) showToast('✨ Rare catch! ✨','#ffe08a');
+    if(catchItem.t===3) showToast(catchItem.x?'🎄 Rare Christmas catch! 🎄':'✨ Rare catch! ✨','#ffe08a');
   }
   function toIdle(){state='idle'; st=0; setMsg('Click to cast your line!');}
   function act(){
@@ -458,7 +498,7 @@ canvas{aspect-ratio:640/520; touch-action:none}
         ctx.textAlign='center'; ctx.lineJoin='round'; ctx.lineWidth=5; ctx.strokeStyle='#fff4e6';
         ctx.font="400 26px Chewy,'Comic Sans MS',cursive"; ctx.fillStyle='#4a2c1d'; ctx.strokeText(catchItem.name,520,262); ctx.fillText(catchItem.name,520,262);
         ctx.font="500 18px Fredoka,'Trebuchet MS',sans-serif"; ctx.fillStyle='#d84315'; const v=fmt(catchItem.c); ctx.strokeText(v,520,292); ctx.fillText(v,520,292);
-        ctx.font="500 13px Fredoka,sans-serif"; ctx.fillStyle='#7a5240'; ctx.lineWidth=0; ctx.fillText(TIERS[catchItem.t],520,314);
+        ctx.font="500 13px Fredoka,sans-serif"; ctx.fillStyle='#7a5240'; ctx.lineWidth=0; ctx.fillText(catchItem.x?'Christmas loot':TIERS[catchItem.t],520,314);
       }
     }
     // particles

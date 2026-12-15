@@ -83,4 +83,4 @@ const root=document.documentElement,mb=document.getElementById('mode');
 function setTime(t){root.dataset.time=t;mb.textContent=t==='night'?'☀️':'🌙';mb.setAttribute('aria-label',t==='night'?'Switch to daytime':'Switch to evening');try{localStorage.setItem('capycoins_time',t)}catch(e){}}
 let saved='day';try{saved=localStorage.getItem('capycoins_time')||'day'}catch(e){}
 setTime(saved);mb.addEventListener('click',()=>setTime(root.dataset.time==='night'?'day':'night'));
-</script></body></html>
+</script><script src="christmas.js"></script></body></html>

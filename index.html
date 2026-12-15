@@ -16,7 +16,7 @@ html[data-time=night] .lead,html[data-time=night] .note{color:#f3d9e6}
 a{color:inherit}:focus-visible{outline:4px solid var(--pink);outline-offset:3px;border-radius:14px}
 .wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 22px;position:relative;z-index:2}
 .christmas-lights[hidden]{display:none}
-.christmas-lights{position:absolute;top:0;left:0;width:100%;height:112px;background-image:url("images/Christmas_lights.png");background-repeat:repeat-x;background-size:900px auto;pointer-events:none;z-index:1}
+.christmas-lights{position:absolute;top:0;left:0;width:100%;height:112px;background-image:url("images/Xmas_lights.png");background-repeat:repeat-x;background-size:900px auto;opacity:.72;pointer-events:none;z-index:1}
 header{display:flex;align-items:center;justify-content:space-between;padding:20px 0;gap:14px;flex-wrap:wrap}
 .logo{font-family:var(--display);font-size:2.2rem;text-decoration:none;line-height:1}.logo .b{color:#e8788f}
 nav{display:flex;gap:18px;align-items:center;font-weight:500}
@@ -111,6 +111,7 @@ dialog .row{margin-top:18px}
 .x{position:absolute;right:16px;top:12px;background:none;border:0;font-size:1.7rem;line-height:1;cursor:pointer;color:var(--cocoa)}
 </style>
 <script src="format.js"></script>
+<script src="christmas.js"></script>
 <script>window.CC=function(c){return window.CapyFormat?CapyFormat.cc(c):(c/100).toFixed(2)};</script>
 <link rel="stylesheet" href="update.css">
 <script src="update.js" defer></script>
@@ -141,7 +142,7 @@ dialog .row{margin-top:18px}
     <div class="cloud c5" aria-hidden="true"></div>
    <div class="rim" aria-hidden="true"></div>
    <button class="capy" id="capy" type="button" aria-label="Boop the capybara"><img src="images/Capybara.png" alt=""></button>
-   <button class="christmas-tree" id="christmasTree" type="button" aria-label="Boop the Christmas tree" hidden><img src="images/Christmas_tree.png" alt=""></button>
+   <button class="christmas-tree" id="christmasTree" type="button" aria-label="Boop the Christmas tree" hidden><img src="images/Xmas_tree.png" alt=""></button>
    <div class="water" aria-hidden="true"></div>
    <span class="steam s1"></span><span class="steam s2"></span><span class="steam s3"></span>
    <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
@@ -180,8 +181,9 @@ function christmasMessage(now=new Date()){
  const days=Math.round((Date.UTC(year,11,25)-Date.UTC(year,month,day))/86400000);
  return days+' day'+(days===1?'':'s')+' till Christmas';
 }
-function updateChristmasTree(){const show=new Date().getMonth()===11;christmasTree.hidden=!show;christmasLights.hidden=!show;scene.classList.toggle('has-christmas',show);}
+function updateChristmasTree(){const show=!!(window.CapyXmas&&window.CapyXmas.on);christmasTree.hidden=!show;christmasLights.hidden=!show;scene.classList.toggle('has-christmas',show);}
 updateChristmasTree();addEventListener('focus',updateChristmasTree);document.addEventListener('visibilitychange',updateChristmasTree);setInterval(updateChristmasTree,60000);
+addEventListener('capyxmaschange',updateChristmasTree);
 function setNote(){
  let total=0;try{const w=JSON.parse(localStorage.getItem('capycoins_wallet_v1')||'null');total=(w&&w.total)||0;}catch(e){}
  const A=window.CapyAccount,name=A&&A.profile&&A.profile.username,n=$('note');
@@ -198,7 +200,7 @@ function setNote(){
 setNote();addEventListener('capy-wallet-changed',setNote);addEventListener('capy-account',setNote);
 const lines=['Boop! 🧡','The water is perfect today.','Have you tried fishing?','Oranges make everything better.','100¢ makes 1 capycoin!','Psst… the stack game is wobbly.','Six games are ready for you!','Five more minutes in the spring…'];
 const specials={5:'Five boops! We are friends now.',15:'You are my favorite human!',30:'Okay okay, go play a game! 🎮',50:'Fifty boops. Legend.'};
-const treeParticleImages=['images/Candy_cane.png','images/Christmas_tree.png','images/Christmas_present.png'];
+const treeParticleImages=['images/Xmas_Candy_Cane.png','images/Xmas_tree.png'];
 let boops=0,hideT=null,li=0;
 function boop(e,target=capy,message=null){
  const isTree=target===christmasTree;
