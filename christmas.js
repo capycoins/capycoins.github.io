@@ -76,14 +76,14 @@
     layer.setAttribute('aria-hidden', 'true');
 
     const symbols = ['❄', '❅', '❆'];
-    for (let i = 0; i < 32; i++) {
+    for (let i = 0; i < 90; i++) {
       const flake = document.createElement('span');
-      const duration = 9 + Math.random() * 12;
+      const duration = 8 + Math.random() * 9;
       flake.className = 'xmas-snowflake';
       flake.textContent = symbols[Math.floor(Math.random() * symbols.length)];
       flake.style.left = `${Math.random() * 100}%`;
-      flake.style.fontSize = `${7 + Math.random() * 9}px`;
-      flake.style.opacity = `${0.35 + Math.random() * 0.45}`;
+      flake.style.fontSize = `${14 + Math.random() * 14}px`;
+      flake.style.opacity = `${0.82 + Math.random() * 0.18}`;
       flake.style.setProperty('--drift', `${Math.random() * 100 - 50}px`);
       flake.style.animationDuration = `${duration}s`;
       flake.style.animationDelay = `${-Math.random() * duration}s`;

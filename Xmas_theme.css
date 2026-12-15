@@ -10,9 +10,10 @@
 .xmas-snowflake {
   position: absolute;
   top: -1.5em;
-  color: rgba(255, 255, 255, .9);
+  color: #fff;
+  font-weight: 700;
   line-height: 1;
-  text-shadow: 0 0 3px rgba(74, 44, 29, .55);
+  text-shadow: 0 0 2px #fff, 0 1px 3px rgba(74, 44, 29, .5), 0 0 8px rgba(255, 255, 255, .95);
   will-change: transform;
   animation: xmas-snow-fall var(--duration, 12s) linear infinite;
 }
