@@ -156,6 +156,46 @@
     }
 
     document.body.appendChild(layer);
+      updateHeaderCutouts();
+  }
+
+  function updateHeaderCutouts() {
+    const targets = [...document.querySelectorAll(
+      'header .logo, header nav a, header nav button, header > a:not(.logo)'
+    )];
+    for (const layer of [
+      document.getElementById('christmasLights'),
+      document.getElementById('xmas-snow')
+    ]) {
+      if (!layer || layer.hidden) continue;
+
+      const bounds = layer.getBoundingClientRect();
+      const width = Math.ceil(bounds.width);
+      const height = Math.ceil(bounds.height);
+      if (!width || !height) continue;
+
+      const cutouts = targets.map(element => {
+        const rect = element.getBoundingClientRect();
+        const baseLeft = rect.left - bounds.left - 22;
+        const baseTop = rect.top - bounds.top - 40;
+        const baseRight = rect.right - bounds.left + 22;
+        const baseBottom = rect.bottom - bounds.top + 20;
+        const centerX = (baseLeft + baseRight) / 2;
+        const centerY = (baseTop + baseBottom) / 2;
+        const scale = element.matches('header .logo') ? 1.125 : 1.5;
+        const left = Math.max(0, centerX - (baseRight - baseLeft) * scale / 2.5);
+        const top = Math.max(0, centerY - (baseBottom - baseTop) * scale / 2);
+        const right = Math.min(width, centerX + (baseRight - baseLeft) * scale  / 2.5);
+        const bottom = Math.min(height, centerY + (baseBottom - baseTop) * scale);
+        if (right <= left || bottom <= top) return '';
+        return `<rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" rx="${10 * scale}"/>`;
+      }).join('');
+
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><mask id="m"><rect width="100%" height="100%" fill="white"/>${cutouts}</mask><rect width="100%" height="100%" fill="white" mask="url(#m)"/></svg>`;
+      const mask = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+      layer.style.maskImage = mask;
+      layer.style.webkitMaskImage = mask;
+    }
   }
 
   function addLights() {
@@ -168,6 +208,7 @@
       document.body.insertBefore(lights, document.body.firstChild);
     }
     lights.hidden = false;
+    updateHeaderCutouts();
   }
 
   function updateGameEvent(on) {
@@ -226,6 +267,9 @@
   update();
   setInterval(update, 60000);
   addEventListener('focus', update);
+  addEventListener('resize', updateHeaderCutouts);
+  addEventListener('load', updateHeaderCutouts, { once: true });
+  document.fonts?.ready.then(updateHeaderCutouts);
   addEventListener('storage', event => {
     if (event.key !== overrideKey) return;
     override = event.newValue === 'on' || event.newValue === 'off' ? event.newValue : null;
