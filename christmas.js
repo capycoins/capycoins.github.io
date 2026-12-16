@@ -1,13 +1,13 @@
 (() => {
-  const script = document.currentScript;
+  'use strict';
+
+  const script = document.currentScript || document.querySelector('script[src*="christmas.js"]');
   if (!script) return;
 
   const overrideKey = 'capycoins_xmas_override';
   const START = { month: 11, day: 1 };
-  // Inclusive end date; months use JavaScript's zero-based numbering.
   const END = { month: 0, day: 6 };
-  const params = new URLSearchParams(location.search);
-  const requested = params.get('xmas');
+  const requested = new URLSearchParams(location.search).get('xmas');
   let override = null;
 
   try {
@@ -26,24 +26,43 @@
     if (requested === 'on' || requested === 'off') override = requested;
   }
 
-  function isInSeason(date) {
+  function isInSeason(date = new Date()) {
     const month = date.getMonth();
     const day = date.getDate();
     return (month === START.month && day >= START.day) ||
       (month === END.month && day <= END.day);
   }
 
+  function countdown(date = new Date()) {
+    const year = date.getFullYear();
+    const today = new Date(year, date.getMonth(), date.getDate());
+    const daysUntil = target => Math.max(0, Math.round((target - today) / 86400000));
+
+    if (date.getMonth() === 11 && date.getDate() < 25) {
+      const days = daysUntil(new Date(year, 11, 25));
+      return `${days} day${days === 1 ? '' : 's'} till Christmas 🎄`;
+    }
+    if (date.getMonth() === 11 && date.getDate() === 25) return 'Happy Christmas! 🎄';
+    if (date.getMonth() === 0) {
+      const days = daysUntil(new Date(year, 0, 6));
+      return `Christmas event ends ${days === 0 ? 'today' : `in ${days} day${days === 1 ? '' : 's'}`}`;
+    }
+    return 'Christmas event is on! 🎄';
+  }
+
   const api = Object.freeze({
-    inSeason(date = new Date()) {
-      return isInSeason(date);
-    },
+    inSeason: isInSeason,
+    countdown,
     get on() {
       if (override === 'on') return true;
       if (override === 'off') return false;
-      return isInSeason(new Date());
+      return isInSeason();
     }
   });
   window.CapyXmas = api;
+
+  const scriptBase = new URL('.', script.src);
+  const sibling = file => new URL(file, scriptBase).href;
   let previousState = null;
 
   const gameEvents = {
@@ -64,12 +83,53 @@
     const stylesheet = document.createElement('link');
     stylesheet.id = 'xmas-styles';
     stylesheet.rel = 'stylesheet';
-    stylesheet.href = new URL('Xmas_theme.css', script.src).href;
+    stylesheet.href = sibling('christmas.css?v=3');
     document.head.appendChild(stylesheet);
+  }
+
+  function addBanner() {
+    let dismissed = null;
+    try {
+      dismissed = sessionStorage.getItem('capycoins_xmas_banner');
+    } catch {}
+
+    if (!dismissed && !document.getElementById('capy-xmas-banner')) {
+      const banner = document.createElement('div');
+      banner.id = 'capy-xmas-banner';
+      banner.className = 'capy-xmas-banner';
+      banner.setAttribute('role', 'region');
+      banner.setAttribute('aria-label', 'Christmas event');
+
+      const text = document.createElement('span');
+      text.textContent = `🎄 Christmas event · ${countdown()} · Xmas loot now drops in Capybara Fisher!`;
+      banner.appendChild(text);
+
+      if (!/capybara_fisher\.html$/.test(location.pathname)) {
+        const link = document.createElement('a');
+        link.href = sibling('games/capybara_fisher.html');
+        link.textContent = 'Fish for presents 🎁';
+        banner.appendChild(link);
+      }
+
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'capy-xmas-close';
+      close.setAttribute('aria-label', 'Dismiss Christmas banner');
+      close.textContent = '×';
+      close.addEventListener('click', () => {
+        banner.remove();
+        try {
+          sessionStorage.setItem('capycoins_xmas_banner', '1');
+        } catch {}
+      });
+      banner.appendChild(close);
+      document.body.insertBefore(banner, document.body.firstChild);
+    }
   }
 
   function addSnow() {
     if (document.getElementById('xmas-snow')) return;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const layer = document.createElement('div');
     layer.id = 'xmas-snow';
     layer.className = 'xmas-snow';
@@ -85,12 +145,38 @@
       flake.style.fontSize = `${14 + Math.random() * 14}px`;
       flake.style.opacity = `${0.82 + Math.random() * 0.18}`;
       flake.style.setProperty('--drift', `${Math.random() * 100 - 50}px`);
-      flake.style.animationDuration = `${duration}s`;
-      flake.style.animationDelay = `${-Math.random() * duration}s`;
+      if (reducedMotion) {
+        flake.style.top = `${Math.random() * 100}%`;
+        flake.style.animation = 'none';
+      } else {
+        flake.style.animationDuration = `${duration}s`;
+        flake.style.animationDelay = `${-Math.random() * duration}s`;
+      }
       layer.appendChild(flake);
     }
 
     document.body.appendChild(layer);
+  }
+
+  function updateGameEvent(on) {
+    const existing = document.getElementById('xmas-game-event');
+    if (!on) {
+      existing?.remove();
+      delete document.documentElement.dataset.xmasGame;
+      return;
+    }
+
+    const page = location.pathname.split('/').pop();
+    const event = gameEvents[page];
+    const heading = document.querySelector('h1');
+    if (event && heading && !existing) {
+      const badge = document.createElement('p');
+      badge.id = 'xmas-game-event';
+      badge.className = 'xmas-game-event';
+      badge.textContent = event;
+      heading.insertAdjacentElement('afterend', badge);
+      document.documentElement.dataset.xmasGame = page;
+    }
   }
 
   function update() {
@@ -100,14 +186,14 @@
       previousState = on;
       window.dispatchEvent(new CustomEvent('capyxmaschange', { detail: { on } }));
     }
-    const banner = document.getElementById('xmas-event-banner');
-    if (banner) banner.hidden = !on;
+    document.querySelectorAll('[data-xmas-only]').forEach(element => {
+      element.hidden = !on;
+    });
 
-    const existingEvent = document.getElementById('xmas-game-event');
     if (!on) {
+      document.getElementById('capy-xmas-banner')?.remove();
       document.getElementById('xmas-snow')?.remove();
-      existingEvent?.remove();
-      delete document.documentElement.dataset.xmasGame;
+      updateGameEvent(false);
       return;
     }
 
@@ -116,23 +202,9 @@
       document.addEventListener('DOMContentLoaded', update, { once: true });
       return;
     }
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.getElementById('xmas-snow')?.remove();
-    } else {
-      addSnow();
-    }
-
-    const page = location.pathname.split('/').pop();
-    const event = gameEvents[page];
-    const heading = document.querySelector('h1');
-    if (event && heading && !existingEvent) {
-      const badge = document.createElement('p');
-      badge.id = 'xmas-game-event';
-      badge.className = 'xmas-game-event';
-      badge.textContent = event;
-      heading.insertAdjacentElement('afterend', badge);
-      document.documentElement.dataset.xmasGame = page;
-    }
+    addBanner();
+    addSnow();
+    updateGameEvent(true);
   }
 
   update();

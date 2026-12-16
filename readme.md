@@ -9,6 +9,9 @@ Minigames:
 * Daily Spin
 * Whack-A-Capy
 
+### 🎄 Christmas event (Dec 1 – Jan 6)
+Snow falls across the whole site and Capybara Fisher drops limited-time Xmas loot (candy canes, ornaments, Santa hats, golden stars…). One switch controls it all: `christmas.js` + `christmas.css`, included in every page's `<head>`. Test it any time of year with `?xmas=on` (reset with `?xmas=reset`), and end it by changing `END` in `christmas.js` or removing its `<script>` tags. Loot caught during the event stays in your fishing bag afterwards.
+
 ### saving progress
 Signing in saves the whole player profile to Supabase: balance, per-day earnings (the Dashboard's 7-day chart), per-game earnings, clicks, best clicks per second, best scores, Whack-A-Capy stats, the fishing bag and the daily spin. Other devices load it back automatically.
 

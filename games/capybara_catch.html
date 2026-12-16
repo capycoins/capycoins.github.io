@@ -137,6 +137,27 @@ canvas{aspect-ratio:640/520; touch-action:none}
   "mango": {"w": 113, "h": 116, "src": "../images/Mango.png"},
   "blackberry": {"w": 78, "h": 92, "src": "../images/Blackberry.png"}, 
   "grapefruit": {"w": 156, "h": 140, "src": "../images/Grapefruit.png"}};
+  /* ---------- Christmas event (switched by ../christmas.js, styled by ../christmas.css) ----------
+     While CapyXmas.on, about XMAS_CHANCE of the falling fruit shows up as a holiday treat instead. Every treat
+     is the "twin" of one fruit and is worth exactly the same, so payouts and odds don't change; the scene turns
+     snowy and the basket wears a Santa hat. All art is already in images/. If an Xmas image fails to load that
+     treat is simply skipped. Test with ?xmas=on / ?xmas=off (remembered until ?xmas=reset). */
+  var XMAS_ON=!!(window.CapyXmas&&window.CapyXmas.on), XMAS_CHANCE=.4;
+  var TWINS={
+    orange:    {name:'Red ornament',    file:'Xmas_Ornament_Red',  w:137, h:150},
+    strawberry:{name:'Candy cane',      file:'Xmas_Candy_Cane',    w:111, h:150},
+    lemon:     {name:'Golden bell',     file:'Xmas_Bell',          w:137, h:150},
+    blueberry: {name:'Blue ornament',   file:'Xmas_Ornament_Blue', w:130, h:150},
+    peach:     {name:'Santa hat',       file:'Xmas_Santa_Hat',     w:150, h:111},
+    blackberry:{name:'Holly',           file:'Xmas_Holly',         w:150, h:104},
+    mango:     {name:'Gingerbread man', file:'Xmas_Gingerbread',   w:141, h:150},
+    grapefruit:{name:'Golden star',     file:'Xmas_Star',          w:150, h:142}
+  };
+  var PAL=XMAS_ON
+    ? {skyA:'#d4e6f7',skyB:'#f1f7fd',sun:'#fff3c4',hill:'#d3e3f2',ground:'#f6f9fd',cloud:'rgba(255,255,255,.9)',missDust:['#ffffff','#cfe6f7'],catchDust:['#ffffff','#cfe6f7','#ffe08a','#e23b3b']}
+    : {skyA:'#ffe9d6',skyB:'#ffcdb5',sun:'#ffe08a',hill:'#f7bfa5',ground:'#f0c9a4',cloud:'rgba(255,255,255,.8)',missDust:['#d9a977','#f0c9a4'],catchDust:['#ffe08a','#ffb7c5','#fff']};
+  var hat=null;
+  if(XMAS_ON){ hat=new Image(); hat.onerror=function(){hat=null}; hat.src='../images/Xmas_Santa_Hat.png'; }
   var KEY='capycoins_wallet_v1', OLD='capycoins_clicker_v1', BEST='capycoins_catch_best';
   var CENTS_PER_POINT=50;       // 1 point = 0.5 capycoin = 50 cents (edit this to change every payout)
   var cc=function(p){return +(p*CENTS_PER_POINT/100).toFixed(2)};   // points -> capycoins, for display
@@ -160,6 +181,12 @@ canvas{aspect-ratio:640/520; touch-action:none}
     var s=SPRITES[f.k]; var sc=f.size/Math.max(s.w,s.h); f.dw=s.w*sc; f.dh=s.h*sc;
     f.weight=1/f.v;                                  // higher value = rarer
     TW+=f.weight;
+    var t=XMAS_ON&&TWINS[f.k];
+    if(t){                                           // holiday twin: same value, same on-screen size
+      var im2=new Image(); f.tw={name:t.name, img:im2, ok:false}; var k2=f.size/Math.max(t.w,t.h);
+      f.tw.dw=t.w*k2; f.tw.dh=t.h*k2;
+      im2.onload=(function(o){return function(){o.ok=true}})(f.tw); im2.src='../images/'+t.file+'.png';
+    }
   });
   function pick(){var r=Math.random()*TW; for(var i=0;i<FRUITS.length;i++){r-=FRUITS[i].weight; if(r<=0) return FRUITS[i];} return FRUITS[0];}
   var BW=130, BH=SPRITES.basket.h*(BW/SPRITES.basket.w), BASE=GROUND+8, RIM=BASE-BH+BH*.38, HALF=BW*.40;
@@ -168,9 +195,21 @@ canvas{aspect-ratio:640/520; touch-action:none}
   FRUITS.forEach(function(f){
     var d=document.createElement('div'); d.className='tile';
     var im=new Image(); im.src=SPRITES[f.k].src; im.alt=''; d.appendChild(im);
-    d.insertAdjacentHTML('beforeend','<b>'+f.name+'</b><span>'+cc(f.v)+' capycoin'+(cc(f.v)===1?'':'s')+'</span><br><small>'+Math.round(f.weight/TW*100)+'% of fruit</small>');
+    var share=f.weight/TW*100*(f.tw?1-XMAS_CHANCE:1);
+    d.insertAdjacentHTML('beforeend','<b>'+f.name+'</b><span>'+cc(f.v)+' capycoin'+(cc(f.v)===1?'':'s')+'</span><br><small>'+Math.round(share)+'% of fruit</small>');
     $('tiles').appendChild(d);
   });
+  if(XMAS_ON){                                       // the Christmas treats, each worth the same as its fruit
+    FRUITS.forEach(function(f){
+      if(!f.tw) return;
+      var d=document.createElement('div'); d.className='tile';
+      var im=new Image(); im.src=f.tw.img.src; im.alt=''; d.appendChild(im);
+      d.insertAdjacentHTML('beforeend','<b>'+f.tw.name+'</b><span>'+cc(f.v)+' capycoin'+(cc(f.v)===1?'':'s')+'</span><br><small>'+Math.round(f.weight/TW*100*XMAS_CHANCE)+'% of fruit</small>');
+      $('tiles').appendChild(d);
+    });
+    var sub=document.querySelector('.legend .sub');
+    if(sub) sub.textContent+=' \uD83C\uDF84 During the Christmas event some fruit turns into holiday treats, worth the same as the fruit they replace.';
+  }
 
   /* ---------- wallet (shared with the dashboard and other games) ---------- */
   function dkey(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
@@ -257,7 +296,8 @@ canvas{aspect-ratio:640/520; touch-action:none}
     var f=pick(), iv=interval(), d=Math.max(170,650*iv), m=40, x=lastX+(Math.random()*2-1)*d;
     if(iv>.85 && Math.random()<.25) x=m+Math.random()*(W-2*m);
     x=Math.max(m,Math.min(W-m,x)); lastX=x;
-    fruits.push({f:f,x:x,cy:-f.dh/2-8,prev:-f.dh/2-8,rot:Math.random()*6.28,vr:(Math.random()-.5)*3,ph:Math.random()*6.28});
+    var tw=(f.tw&&f.tw.ok&&Math.random()<XMAS_CHANCE)?f.tw:null;
+    fruits.push({f:f,tw:tw,x:x,cy:-f.dh/2-8,prev:-f.dh/2-8,rot:Math.random()*6.28,vr:(Math.random()-.5)*3,ph:Math.random()*6.28});
   }
   function sparkle(x,y,colors,n,up){
     for(var i=0;i<n;i++){var a=Math.random()*6.28, s=60+Math.random()*120;
@@ -276,11 +316,11 @@ canvas{aspect-ratio:640/520; touch-action:none}
       if(o.prev<RIM && o.cy>=RIM && Math.abs(dx2-bx)<=HALF){
         score+=o.f.v; $('score').textContent=score; sq=.15;
         fx.push({type:'t',x:dx2,y:RIM-8,text:'+'+o.f.v,life:.8,max:.8});
-        sparkle(dx2,RIM,['#ffe08a','#ffb7c5','#fff'],6,true);
+        sparkle(dx2,RIM,PAL.catchDust,6,true);
         fruits.splice(i,1);
-      }else if(o.cy+o.f.dh/2>=GROUND+2){
+      }else if(o.cy+(o.tw?o.tw.dh:o.f.dh)/2>=GROUND+2){
         lives--; shake=.25; hearts(lives);
-        sparkle(dx2,GROUND,['#d9a977','#f0c9a4'],7,true);
+        sparkle(dx2,GROUND,PAL.missDust,7,true);
         fx.push({type:'t',x:dx2,y:GROUND-14,text:'miss',life:.7,max:.7,miss:true});
         fruits.splice(i,1);
         if(lives<=0){end(); return;}
@@ -290,33 +330,36 @@ canvas{aspect-ratio:640/520; touch-action:none}
 
   /* ---------- drawing ---------- */
   function cloud(c){
-    ctx.fillStyle='rgba(255,255,255,.8)'; ctx.beginPath();
+    ctx.fillStyle=PAL.cloud; ctx.beginPath();
     ctx.arc(c.x,c.y,16*c.s,0,7); ctx.arc(c.x+18*c.s,c.y-8*c.s,20*c.s,0,7); ctx.arc(c.x+40*c.s,c.y,15*c.s,0,7); ctx.fill();
     ctx.fillRect(c.x,c.y,40*c.s,15*c.s);
   }
   function draw(dt){
     var sx=0, sy=0; if(shake>0){sx=(Math.random()-.5)*7; sy=(Math.random()-.5)*5; shake-=dt;}
     ctx.save(); ctx.translate(sx,sy);
-    var g=ctx.createLinearGradient(0,0,0,GROUND); g.addColorStop(0,'#ffe9d6'); g.addColorStop(1,'#ffcdb5');
+    var g=ctx.createLinearGradient(0,0,0,GROUND); g.addColorStop(0,PAL.skyA); g.addColorStop(1,PAL.skyB);
     ctx.fillStyle=g; ctx.fillRect(-10,-10,W+20,H+20);
-    ctx.fillStyle='#ffe08a'; ctx.beginPath(); ctx.arc(540,72,36,0,7); ctx.fill();
+    ctx.fillStyle=PAL.sun; ctx.beginPath(); ctx.arc(540,72,36,0,7); ctx.fill();
     clouds.forEach(function(c){c.x-=dt*8; if(c.x<-90){c.x=W+30; c.y=30+Math.random()*110;} cloud(c);});
-    ctx.fillStyle='#f7bfa5'; ctx.beginPath(); ctx.moveTo(0,GROUND);
+    ctx.fillStyle=PAL.hill; ctx.beginPath(); ctx.moveTo(0,GROUND);
     for(var x=0;x<=W;x+=10) ctx.lineTo(x,GROUND-34-Math.sin(x/80)*16-Math.sin(x/33)*5);
     ctx.lineTo(W,GROUND); ctx.fill();
-    ctx.fillStyle='#f0c9a4'; ctx.fillRect(-10,GROUND,W+20,H-GROUND+10);
+    ctx.fillStyle=PAL.ground; ctx.fillRect(-10,GROUND,W+20,H-GROUND+10);
     ctx.fillStyle='#4a2c1d'; ctx.fillRect(-10,GROUND,W+20,4);
     // fruits
     fruits.forEach(function(o){
       var f=o.f, x=o.x+Math.sin(o.cy/45+o.ph)*5;
       ctx.save(); ctx.translate(x,o.cy); ctx.rotate(Math.sin(o.rot)*.4);
-      ctx.drawImage(img[f.k],-f.dw/2,-f.dh/2,f.dw,f.dh); ctx.restore();
+      if(o.tw) ctx.drawImage(o.tw.img,-o.tw.dw/2,-o.tw.dh/2,o.tw.dw,o.tw.dh); else ctx.drawImage(img[f.k],-f.dw/2,-f.dh/2,f.dw,f.dh);
+      ctx.restore();
     });
     // basket
     if(sq>0) sq-=dt;
     var k=Math.max(0,sq)/.15;
     ctx.save(); ctx.translate(bx,BASE); ctx.scale(1+k*.09,1-k*.09);
-    ctx.drawImage(img.basket,-BW/2,-BH,BW,BH); ctx.restore();
+    ctx.drawImage(img.basket,-BW/2,-BH,BW,BH);
+    if(hat&&hat.complete&&hat.naturalWidth){ctx.save(); ctx.translate(BW*.04,-BH*.93); ctx.rotate(-.12); ctx.drawImage(hat,-BW*.24,-BW*.34,BW*.48,BW*.48*hat.naturalHeight/hat.naturalWidth); ctx.restore();}
+    ctx.restore();
     // effects
     ctx.textAlign='center'; ctx.lineJoin='round';
     for(var i=fx.length-1;i>=0;i--){

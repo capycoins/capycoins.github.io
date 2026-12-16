@@ -1,0 +1,201 @@
+/* capycoins Christmas event styles — loaded by christmas.js only while the event is on. */
+.capy-xmas-banner {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 22px 44px 10px;
+  border-bottom: 3px solid #4a2c1d;
+  background:
+    radial-gradient(circle at 10px 6px, #e23b3b 0 4px, transparent 5px),
+    radial-gradient(circle at 26px 6px, #f2b705 0 4px, transparent 5px),
+    radial-gradient(circle at 42px 6px, #2e9e5b 0 4px, transparent 5px),
+    linear-gradient(180deg, #fff4e6, #ffe3cf);
+  background-size: 52px 12px, 52px 12px, 52px 12px, 100% 100%;
+  background-repeat: repeat-x, repeat-x, repeat-x, no-repeat;
+  color: #4a2c1d;
+  font-family: 'Fredoka', 'Arial Rounded MT Bold', 'Trebuchet MS', sans-serif;
+  font-weight: 600;
+  font-size: 1rem;
+  text-align: center;
+}
+.capy-xmas-banner a {
+  color: #4a2c1d;
+  text-decoration: none;
+  padding: 2px 12px;
+  border: 2px solid #4a2c1d;
+  border-radius: 999px;
+  background: #ffe08a;
+  box-shadow: 0 2px 0 #4a2c1d;
+  white-space: nowrap;
+}
+.capy-xmas-banner a:hover { transform: translateY(-1px); }
+.capy-xmas-banner .capy-xmas-close {
+  position: absolute;
+  top: 14px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #4a2c1d;
+  border-radius: 50%;
+  background: #fff;
+  color: #4a2c1d;
+  font: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.xmas-snow {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 9999;
+  contain: strict;
+}
+.xmas-snowflake {
+  position: absolute;
+  top: -1.5em;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 0 2px #fff, 0 1px 3px rgba(74, 44, 29, .5), 0 0 8px rgba(255, 255, 255, .95);
+  will-change: transform;
+  animation: xmas-snow-fall var(--duration, 12s) linear infinite;
+}
+@keyframes xmas-snow-fall {
+  to { transform: translate3d(var(--drift), calc(100vh + 3em), 0) rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-snowflake { animation: none; }
+}
+html.xmas ::selection { background: #ffb7c5; }
+
+html.xmas {
+  --xmas-red: #bd4d55;
+  --xmas-green: #477653;
+  --xmas-gold: #e7bd60;
+}
+html.xmas .logo .b {
+  position: relative;
+  display: inline-block;
+  color: var(--xmas-red);
+}
+html.xmas .logo .b::before,
+html.xmas .logo .b::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+html.xmas .logo .b::before {
+  top: -.5em;
+  left: .37em;
+  width: .17em;
+  height: .17em;
+  border-radius: 50%;
+  background: #fff;
+}
+html.xmas .logo .b::after {
+  top: -.39em;
+  left: .04em;
+  width: .62em;
+  height: .54em;
+  background: linear-gradient(#d94f55 0 72%, #fff 72% 100%);
+  clip-path: polygon(0 100%, 100% 100%, 58% 0);
+  transform: rotate(-15deg);
+}
+html.xmas h1 em { color: var(--xmas-green); }
+html.xmas .btn.play,
+html.xmas .pill.fill { background: #eaa8a6; }
+.xmas-game-event {
+  width: fit-content;
+  margin: 4px auto 16px;
+  padding: 5px 13px;
+  border: 2px solid var(--xmas-green);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .76);
+  color: var(--xmas-green);
+  font-size: .9rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.christmas-lights[hidden] { display: none; }
+.christmas-lights {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 112px;
+  background: url("images/Xmas_lights.png") repeat-x 0 0 / 900px auto;
+  opacity: .72;
+  pointer-events: none;
+  z-index: 1;
+}
+.christmas-tree[hidden] { display: none; }
+.christmas-tree {
+  position: absolute;
+  left: 76%;
+  bottom: 3%;
+  width: 30%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  z-index: 3;
+}
+.christmas-tree img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+.christmas-tree.boop img { animation: boop .35s; }
+.bubble.tree-message { left: 75%; top: 45%; max-width: 32%; z-index: 6; }
+.tree-particle {
+  position: absolute;
+  width: 8%;
+  height: auto;
+  pointer-events: none;
+  object-fit: contain;
+  animation: tree-fly 1s ease-out forwards;
+  z-index: 5;
+}
+@keyframes tree-fly {
+  from { opacity: 1; transform: translate(0, 0) scale(.6) rotate(0); }
+  to { opacity: 0; transform: translate(var(--dx), -90px) scale(1.2) rotate(var(--r)); }
+}
+html.xmas .stage { background: #e3eef8; }
+/* Snow piled on top of each widget, in place of a red top border.
+   A single asymmetric drift (one stretched-to-fit SVG silhouette, not
+   a repeating pattern) sits entirely above the card, anchored by its
+   flat base to the top outer edge via bottom: calc(100% + 3px) for
+   the 3px card/panel border. The ends slope down and thin out where
+   they meet the edge, the underside is softly shaded where it rests
+   on the card. No sparkle dots and no drop shadow, so it sits on the
+   card instead of floating. Nothing hangs over the front face.
+   Purely decorative and
+   static, so nothing to disable under prefers-reduced-motion. */
+html.xmas .card,
+html.xmas .panel { position: relative; }
+html.xmas .card::before,
+html.xmas .panel::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 20px;
+  right: 20px;
+  height: clamp(18px, 3.5vw, 24px);
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='200'%20height='28'%20viewBox='0%200%20200%2028'%20preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient%20id='g'%20x1='0'%20y1='0'%20x2='0'%20y2='1'%3E%3Cstop%20offset='0'%20stop-color='%23ffffff'/%3E%3Cstop%20offset='1'%20stop-color='%23eef5fa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d='M0%2028%20L3%2023%20C12%2015%2024%206%2044%206%20C62%206%2070%2013%2086%2012%20C102%2011%20112%203%20132%204%20C152%205%20162%2012%20178%2016%20C188%2019%20196%2023%20200%2025%20L200%2028%20Z'%20fill='url(%23g)'/%3E%3Cpath%20d='M0%2028%20L0%2024%20C50%2021%20120%2025%20200%2023%20L200%2028%20Z'%20fill='%23a9c8df'%20opacity='.28'/%3E%3C/svg%3E") no-repeat;
+  background-size: 100% 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .capy-xmas-banner a { transition: none; }
+}
