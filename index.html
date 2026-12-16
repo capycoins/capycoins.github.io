@@ -111,8 +111,8 @@ dialog .row{margin-top:18px}
 <span class="fly" style="left:12%;top:30%"></span><span class="fly" style="left:80%;top:20%;animation-delay:-2s"></span><span class="fly" style="left:55%;top:60%;animation-delay:-4s"></span><span class="fly" style="left:30%;top:75%;animation-delay:-1s"></span>
 <div class="wrap">
 <header>
- <a class="logo" href="index.html" aria-label="capycoins home"><span>capy</span><span class="b">coins</span></a>
- <nav aria-label="Main"><a href="play.html">Play</a><a href="leaderboard.html">Leaderboard</a><a href="help.html">Help</a><a class="pill" href="settings.html">Settings</a></nav>
+    <a class="logo" href="index.html" aria-label="capycoins home"><span>capy</span><span class="b">coins</span></a>
+    <nav aria-label="Main"><a class="pill" href="play.html">Play</a><a class="pill" href="leaderboard.html">Leaderboard</a><a class="pill" href="help.html">Help</a><a class="pill" href="settings.html">Settings</a></nav>
 </header>
 </div>
 <main class="wrap">
@@ -241,7 +241,34 @@ addEventListener('pointermove',e=>{const s=document.documentElement.style;s.setP
   try{await (mode==='in'?handleSignIn():handleSignUp());}catch(err){alert('Something went wrong: '+err.message);}
   finally{go.disabled=false;}
  });
+  function render(session) {
+  const box = $('authBox');
+  if (!box) return;
+  const user = (session && session.user) || (window.CapyAccount && CapyAccount.user);
+  if (user) {
+   const name = (window.CapyAccount && CapyAccount.profile && CapyAccount.profile.username) || user.email || 'Player';
+   box.innerHTML = '';
+   const who = document.createElement('span');
+   who.className = 'who';
+   who.textContent = name;
+   const out = document.createElement('button');
+   out.className = 'pill';
+   out.type = 'button';
+   out.textContent = 'Sign out';
+   out.addEventListener('click', () => { if (typeof handleSignOut === 'function') handleSignOut(); });
+   box.append(who, out);
+  } else {
+   box.innerHTML = '<button class="pill" type="button" data-auth="in">Sign in</button><button class="pill fill" type="button" data-auth="up">Sign up</button>';
+  }
+ }
 
+ render(null); // show default Sign in / Sign up buttons immediately
+
+ if(ready){
+  client.auth.getSession().then(r=>render(r.data&&r.data.session)).catch(()=>{});
+  client.auth.onAuthStateChange((_e,s)=>render(s));
+  if(window.CapyAccount)CapyAccount.onChange(()=>render());
+ }
  if(ready){
   client.auth.getSession().then(r=>render(r.data&&r.data.session)).catch(()=>{});
   client.auth.onAuthStateChange((_e,s)=>render(s));

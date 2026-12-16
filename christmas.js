@@ -83,7 +83,7 @@
     const stylesheet = document.createElement('link');
     stylesheet.id = 'xmas-styles';
     stylesheet.rel = 'stylesheet';
-    stylesheet.href = sibling('christmas.css?v=3');
+    stylesheet.href = sibling('christmas.css?v=4');
     document.head.appendChild(stylesheet);
   }
 
@@ -158,6 +158,18 @@
     document.body.appendChild(layer);
   }
 
+  function addLights() {
+    let lights = document.getElementById('christmasLights');
+    if (!lights) {
+      lights = document.createElement('div');
+      lights.id = 'christmasLights';
+      lights.className = 'christmas-lights';
+      lights.setAttribute('aria-hidden', 'true');
+      document.body.insertBefore(lights, document.body.firstChild);
+    }
+    lights.hidden = false;
+  }
+
   function updateGameEvent(on) {
     const existing = document.getElementById('xmas-game-event');
     if (!on) {
@@ -193,6 +205,9 @@
     if (!on) {
       document.getElementById('capy-xmas-banner')?.remove();
       document.getElementById('xmas-snow')?.remove();
+      document.querySelectorAll('.christmas-lights').forEach(lights => {
+        lights.hidden = true;
+      });
       updateGameEvent(false);
       return;
     }
@@ -203,6 +218,7 @@
       return;
     }
     addBanner();
+    addLights();
     addSnow();
     updateGameEvent(true);
   }
