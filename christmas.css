@@ -57,8 +57,32 @@
   z-index: 9999;
 }
 html.xmas ::selection { background: #ffb7c5; }
+/* Snow piled along the top of each widget, in place of a red top border:
+   a white cap straddling the top edge, with a scalloped lower edge and
+   pale frosty sparkles. Purely decorative and static, so nothing to
+   disable under prefers-reduced-motion. */
 html.xmas .card,
-html.xmas .panel { border-top-color: #b23a2e; }
+html.xmas .panel { position: relative; }
+html.xmas .card::before,
+html.xmas .panel::before {
+  content: "";
+  position: absolute;
+  top: -16px;
+  left: 20px;
+  right: 20px;
+  height: 30px;
+  border-radius: 18px 18px 0 0;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 2px rgba(74, 44, 29, .18));
+  background:
+    radial-gradient(circle 1.6px at 24px 5px, rgba(147, 197, 230, .95), transparent 2.6px),
+    radial-gradient(circle 1.3px at 58px 10px, rgba(147, 197, 230, .8), transparent 2.4px),
+    radial-gradient(circle at 18px 10px, #ffffff 19px, transparent 20px),
+    radial-gradient(circle at 32px 17px, #ffffff 13px, transparent 14px),
+    linear-gradient(180deg, #ffffff 0 12px, #f2f8ff 13px, transparent 14px);
+  background-size: 72px 30px, 72px 30px, 36px 30px, 68px 30px, 100% 30px;
+  background-repeat: repeat-x, repeat-x, repeat-x, repeat-x, no-repeat;
+}
 @media (prefers-reduced-motion: reduce) {
   .capy-xmas-banner a { transition: none; }
 }
