@@ -60,7 +60,7 @@
 
   // Event styles, loaded now so the .xmas accents land with the first paint.
   var css = document.createElement('link');
-  css.rel = 'stylesheet'; css.href = sibling('christmas.css');
+  css.rel = 'stylesheet'; css.href = sibling('christmas.css?v=2');
   document.head.appendChild(css);
 
   function banner() {
