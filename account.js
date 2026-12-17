@@ -30,7 +30,7 @@
   var lastSig = '';
   var tabId = claimId();
   var A = window.CapyAccount = {
-    supported: !!(client && client.auth && client.from && client.rpc),
+    supported: !!(client && client.auth && client.from && client.rpc && client.functions),
     user: null,
     profile: null,
     ready: false,
@@ -420,23 +420,20 @@
     }
 
     var p = pending.progress;
-    var params = {
-      p_claim_id: pending.id,
-      p_games: p.games || {},
-      p_clicks: p.clicks || 0,
-      p_best: p.best || 0,
-      p_stats: p.stats || {},
-      p_tz_offset: new Date().getTimezoneOffset()
-    };
-    var r = await client.rpc('secure_sync_progress', params);
-    if (r.error && /p_tz_offset/i.test(String(r.error.message || r.error.details || ''))) {
-      delete params.p_tz_offset;
-      r = await client.rpc('secure_sync_progress', params);
-    }
+    var r = await client.functions.invoke('security', {
+      body: {
+        claim_id: pending.id,
+        games: p.games || {},
+        clicks: p.clicks || 0,
+        best: p.best || 0,
+        stats: p.stats || {},
+        tz_offset: new Date().getTimezoneOffset()
+      }
+    });
     if (r.error) throw r.error;
     var snap = r.data;
     if (!snap || typeof snap !== 'object' || snap.total_cents == null) {
-      throw new Error('secure_sync_progress returned no valid snapshot');
+      throw new Error('security function returned no valid snapshot');
     }
 
     /* A different tab may have acknowledged this claim while this tab was

@@ -18,11 +18,11 @@ const migration = read('security_hardening.sql');
 const files = walk(root);
 const html = files.filter(file => file.endsWith('.html'));
 
-assert.match(account, /client\.rpc\('secure_sync_progress'/);
-assert.doesNotMatch(account, /client\.rpc\('(?:add_cents|sync_progress)'/);
+assert.match(account, /client\.functions\.invoke\(['"]security['"]/);
+assert.doesNotMatch(account, /client\.rpc\('(?:add_cents|sync_progress|secure_sync_progress)'/);
 assert.match(account, /meta\.pending = pending/);
 assert.match(account, /crypto\.randomUUID/);
-assert.match(account, /p_tz_offset/);
+assert.match(account, /tz_offset/);
 assert.match(auth, /new URL\('index\.html', window\.location\.href\)/);
 
 for (const file of html) {
