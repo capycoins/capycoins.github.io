@@ -115,7 +115,7 @@ h1{font-family:var(--display); font-weight:400; font-size:clamp(2rem,6vw,3rem); 
 
   <div class="arena">
     <button class="capy-btn" id="capy" aria-label="Pet the capybara to earn 5 cents">
-      <img src="../images/Capybara.png" alt="" width="640" height="835" draggable="false">
+      <img id="capyImg" src="../images/Capybara.png" alt="" width="640" height="835" draggable="false">
     </button>
   </div>
 </div>
@@ -139,6 +139,17 @@ h1{font-family:var(--display); font-weight:400; font-size:clamp(2rem,6vw,3rem); 
   var KEY='capycoins_wallet_v1', OLD='capycoins_clicker_v1', days={}, games={};
   var cents=0, clicks=0, best=0, times=[], cadenceTimes=[], saveTimer=null, anim=null, tilt=1, toastTimer=null;
   var $=function(id){return document.getElementById(id)};
+  /* Christmas event: while CapyXmas.on the capybara wears a Santa hat (images/Xmas_Capybara.png).
+     Falls back to the normal capybara if the Xmas image fails to load. Test with ?xmas=on / ?xmas=off. */
+  (function(){
+    var im=$('capyImg'), N='../images/Capybara.png', X='../images/Xmas/Xmas_Capybara.png';
+    function sync(){
+      var want=(window.CapyXmas&&window.CapyXmas.on)?X:N;
+      if(im.getAttribute('src')!==want) im.src=want;
+    }
+    im.onerror=function(){ if(im.getAttribute('src')===X){ im.onerror=null; im.src=N; } };
+    sync(); window.addEventListener('capyxmaschange',sync);
+  })();
   var btn=$('capy'), elCoins=$('coins'), elCps=$('cps'), elBest=$('best'),
       elCents=$('cents'), elTogo=$('togo'), elFill=$('fill'), bar=document.querySelector('.bar'), toast=$('toast');
   var reduce=window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;

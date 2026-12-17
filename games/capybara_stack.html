@@ -321,6 +321,28 @@ canvas{aspect-ratio:640/520; touch-action:none}
   }
 
   /* ---------- drawing ---------- */
+  /* ---------- Christmas event: wintery background (only while CapyXmas.on; test with ?xmas=on / off) ---------- */
+  const xmasOn=()=>!!(window.CapyXmas&&window.CapyXmas.on);
+  const reduceMotion=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const flakes=[]; for(let i=0;i<70;i++) flakes.push({x:Math.random()*W,y:Math.random()*H,r:1.5+Math.random()*2.6,v:.35+Math.random()*.8,p:Math.random()*6.28});
+  function pine(x,b,h,a){
+    const w=h*.5; ctx.save(); ctx.globalAlpha=a; ctx.fillStyle='#6f9a82';
+    for(let k=0;k<3;k++){const tw=w*(1-k*.22), ty=b-h*(.28+k*.27), th=h*.42;
+      ctx.beginPath(); ctx.moveTo(x-tw/2,ty); ctx.lineTo(x,ty-th); ctx.lineTo(x+tw/2,ty); ctx.closePath(); ctx.fill();}
+    ctx.fillStyle='#fff';
+    for(let k=0;k<3;k++){const tw=w*(1-k*.22), ty=b-h*(.28+k*.27), th=h*.42;
+      ctx.beginPath(); ctx.moveTo(x-tw*.3,ty-th*.62); ctx.lineTo(x,ty-th); ctx.lineTo(x+tw*.3,ty-th*.62); ctx.closePath(); ctx.fill();}
+    ctx.fillStyle='#8a6a4d'; ctx.fillRect(x-w*.05,b-h*.08,w*.1,h*.1); ctx.restore();
+  }
+  const PINES=[[30,96],[105,70],[175,110],[470,104],[545,76],[610,100]];
+  function snowfall(){
+    ctx.save(); ctx.fillStyle='#fff'; ctx.strokeStyle='rgba(120,160,200,.55)'; ctx.lineWidth=1;
+    for(const f of flakes){
+      if(!reduceMotion){f.y+=f.v; f.x+=Math.sin(f.p+=.02)*.35; if(f.y>H+4){f.y=-4; f.x=Math.random()*W;}}
+      ctx.globalAlpha=.55+f.r/8; ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,7); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
   function cloud(x,y,s){
     ctx.save(); ctx.translate(x,y); ctx.scale(s,s); ctx.fillStyle='rgba(255,255,255,.72)';
     ctx.beginPath(); ctx.arc(0,0,22,0,7); ctx.arc(20,-6,26,0,7); ctx.arc(42,0,20,0,7); ctx.fill(); ctx.restore();
@@ -330,14 +352,17 @@ canvas{aspect-ratio:640/520; touch-action:none}
     ctx.drawImage(imgO,-osp.bcx*OS,-osp.bcy*OS,osp.w*OS,osp.h*OS); ctx.restore();
   }
   function draw(){
-    const sky=ctx.createLinearGradient(0,0,0,H); sky.addColorStop(0,'#fff4e6'); sky.addColorStop(1,'#ffe4cc');
+    const xm=xmasOn();
+    const sky=ctx.createLinearGradient(0,0,0,H);
+    if(xm){sky.addColorStop(0,'#bcd8ee'); sky.addColorStop(1,'#f3f9ff');} else {sky.addColorStop(0,'#fff4e6'); sky.addColorStop(1,'#ffe4cc');}
     ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
     const cs=(cameraY*.25)%420;
     cloud(110,75+cs,.95); cloud(480,145+cs,1.1); cloud(250,-140+cs,.85); cloud(540,-280+cs,.9);
+    if(xm){ const py=GROUND_Y+6+cameraY*.45; PINES.forEach(p=>pine(p[0],py,p[1],.8)); }
 
     ctx.save(); ctx.translate(0,cameraY);
     // grass hill + capybara
-    ctx.fillStyle='#bfe3b4'; ctx.beginPath(); ctx.ellipse(W/2,GROUND_Y+26,W*.62,46,0,0,7); ctx.fill();
+    ctx.fillStyle=xm?'#f7fbff':'#bfe3b4'; ctx.beginPath(); ctx.ellipse(W/2,GROUND_Y+26,W*.62,46,0,0,7); ctx.fill();
     ctx.strokeStyle='#4a2c1d'; ctx.lineWidth=3; ctx.stroke();
     ctx.drawImage(imgC,CAPY_X,CAPY_Y,CAPY_W,CAPY_H);
     // stack (leans around the capybara's head orange)
@@ -366,6 +391,7 @@ canvas{aspect-ratio:640/520; touch-action:none}
       ctx.restore();
     }
     ctx.restore();
+    if(xm) snowfall();
   }
 
   /* ---------- loop + input ---------- */
