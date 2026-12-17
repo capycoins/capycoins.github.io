@@ -157,7 +157,7 @@ canvas{aspect-ratio:640/520; touch-action:none}
     ? {skyA:'#d4e6f7',skyB:'#f1f7fd',sun:'#fff3c4',hill:'#d3e3f2',ground:'#f6f9fd',cloud:'rgba(255,255,255,.9)',missDust:['#ffffff','#cfe6f7'],catchDust:['#ffffff','#cfe6f7','#ffe08a','#e23b3b']}
     : {skyA:'#ffe9d6',skyB:'#ffcdb5',sun:'#ffe08a',hill:'#f7bfa5',ground:'#f0c9a4',cloud:'rgba(255,255,255,.8)',missDust:['#d9a977','#f0c9a4'],catchDust:['#ffe08a','#ffb7c5','#fff']};
   var hat=null;
-  if(XMAS_ON){ hat=new Image(); hat.onerror=function(){hat=null}; hat.src='../images/Xmas_Santa_Hat.png'; }
+  if(XMAS_ON){ hat=new Image(); hat.onerror=function(){hat=null}; hat.src='../images/Xmas/Xmas_Santa_Hat.png'; }
   var KEY='capycoins_wallet_v1', OLD='capycoins_clicker_v1', BEST='capycoins_catch_best';
   var CENTS_PER_POINT=50;       // 1 point = 0.5 capycoin = 50 cents (edit this to change every payout)
   var cc=function(p){return +(p*CENTS_PER_POINT/100).toFixed(2)};   // points -> capycoins, for display

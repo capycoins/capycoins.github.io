@@ -64,6 +64,8 @@
   const scriptBase = new URL('.', script.src);
   const sibling = file => new URL(file, scriptBase).href;
   let previousState = null;
+  let stylesheetPromise = null;
+  let seasonalUpdatePending = false;
 
   const gameEvents = {
     'capybara_clicker.html': 'Holiday skin: jingle clicks',
@@ -79,12 +81,31 @@
   };
 
   function addStylesheet() {
-    if (document.getElementById('xmas-styles')) return;
-    const stylesheet = document.createElement('link');
-    stylesheet.id = 'xmas-styles';
-    stylesheet.rel = 'stylesheet';
-    stylesheet.href = sibling('christmas.css?v=4');
-    document.head.appendChild(stylesheet);
+    if (stylesheetPromise) return stylesheetPromise;
+
+    let stylesheet = document.getElementById('xmas-styles');
+    if (stylesheet?.dataset.loaded === 'true') return Promise.resolve();
+    if (!stylesheet) {
+      stylesheet = document.createElement('link');
+      stylesheet.id = 'xmas-styles';
+      stylesheet.rel = 'stylesheet';
+      stylesheet.href = sibling('christmas.css?v=4');
+    }
+
+    stylesheetPromise = new Promise((resolve, reject) => {
+      stylesheet.addEventListener('load', () => {
+        stylesheet.dataset.loaded = 'true';
+        resolve();
+      }, { once: true });
+      stylesheet.addEventListener('error', () => {
+        stylesheet.remove();
+        stylesheetPromise = null;
+        reject(new Error(`Failed to load Christmas stylesheet: ${stylesheet.href}`));
+      }, { once: true });
+    });
+
+    if (!stylesheet.isConnected) document.head.appendChild(stylesheet);
+    return stylesheetPromise;
   }
 
   function addBanner() {
@@ -253,15 +274,24 @@
       return;
     }
 
-    addStylesheet();
     if (!document.body) {
       document.addEventListener('DOMContentLoaded', update, { once: true });
       return;
     }
-    addBanner();
-    addLights();
-    addSnow();
-    updateGameEvent(true);
+    if (seasonalUpdatePending) return;
+
+    seasonalUpdatePending = true;
+    addStylesheet().then(() => {
+      seasonalUpdatePending = false;
+      if (!api.on) return;
+      addBanner();
+      addLights();
+      addSnow();
+      updateGameEvent(true);
+    }).catch(error => {
+      seasonalUpdatePending = false;
+      console.error(error);
+    });
   }
 
   update();

@@ -173,46 +173,46 @@ canvas{display:block; width:100%; height:auto; aspect-ratio:640/520; touch-actio
   };
 
   /* ---------- Christmas event (switched by ../christmas.js, styled by ../christmas.css) ----------
-     While CapyXmas.on, every sprite below swaps to its snowy Santa-hat twin (images/Xmas_*.png), the meadow
+     While CapyXmas.on, every sprite below swaps to its snowy Santa-hat twin (images/Xmas/Xmas_*.png), the meadow
      turns to snow, the spawn puffs become snow crystals and the ground decor becomes snowflakes and holly.
      Payouts, timing and hit-boxes are untouched. An Xmas image that fails to load falls back to the normal one.
      Test with ?xmas=on / ?xmas=off (remembered until ?xmas=reset). */
   const XMAS_ON=!!(window.CapyXmas&&window.CapyXmas.on);
   const XMAS={
-    "p1": {"w":131,"h":116,"rim":129,"ax":66.5,"src":"../images/Xmas_P1.png"},
-    "p2": {"w":130,"h":134,"rim":130,"ax":65.0,"src":"../images/Xmas_P2.png"},
-    "p3": {"w":136,"h":157,"rim":136,"ax":68.0,"src":"../images/Xmas_P3.png"},
-    "p4": {"w":136,"h":176,"rim":136,"ax":68.0,"src":"../images/Xmas_P4.png"},
-    "p5": {"w":128,"h":134,"rim":126,"ax":63.0,"src":"../images/Xmas_P5.png"},
-    "p6": {"w":120,"h":82,"rim":118,"ax":59.0,"src":"../images/Xmas_P6.png"},
-    "hit_a": {"w":197,"h":159,"rim":189,"ax":100.5,"src":"../images/Xmas_Hit_A.png"},
-    "hit_b": {"w":195,"h":140,"rim":189,"ax":96.5,"src":"../images/Xmas_Hit_B.png"},
-    "look": {"w":187,"h":139,"rim":183,"ax":93.5,"src":"../images/Xmas_Look.png"},
-    "squash": {"w":174,"h":93,"rim":170,"ax":87.0,"src":"../images/Xmas_Squash.png"},
-    "bh1": {"w":158,"h":130,"rim":154,"ax":79.0,"src":"../images/Xmas_Bh1.png"},
-    "bh2": {"w":160,"h":151,"rim":155,"ax":79.5,"src":"../images/Xmas_Bh2.png"},
-    "bh3": {"w":161,"h":116,"rim":157,"ax":80.5,"src":"../images/Xmas_Bh3.png"},
-    "bh4": {"w":159,"h":88,"rim":154,"ax":79.0,"src":"../images/Xmas_Bh4.png"},
-    "hole0": {"w":179,"h":77,"rim":171,"ax":91.5,"src":"../images/Xmas_Hole0.png"},
-    "hole1": {"w":185,"h":84,"rim":180,"ax":93.0,"src":"../images/Xmas_Hole1.png"},
-    "hole2": {"w":184,"h":89,"rim":176,"ax":90.0,"src":"../images/Xmas_Hole2.png"},
-    "hole3": {"w":193,"h":103,"rim":189,"ax":96.5,"src":"../images/Xmas_Hole3.png"},
-    "hm1": {"w":142,"h":197,"hx":69,"hy":50,"src":"../images/Xmas_Hm1.png"},
-    "hm2": {"w":141,"h":185,"hx":71,"hy":61,"src":"../images/Xmas_Hm2.png"},
-    "hm3": {"w":166,"h":196,"hx":83,"hy":72,"src":"../images/Xmas_Hm3.png"},
-    "hm4": {"w":170,"h":200,"hx":82,"hy":79,"src":"../images/Xmas_Hm4.png"},
-    "capy_idle1": {"w":160,"h":193,"src":"../images/Xmas_Capy_Idle1.png"},
-    "capy_idle2": {"w":155,"h":196,"src":"../images/Xmas_Capy_Idle2.png"},
-    "capy_alert": {"w":177,"h":214,"src":"../images/Xmas_Capy_Alert.png"},
-    "bomb_a": {"w":127,"h":137,"src":"../images/Xmas_Bomb_A.png"},
-    "boom": {"w":147,"h":115,"src":"../images/Xmas_Boom.png"},
-    "smoke1": {"w":142,"h":118,"src":"../images/Xmas_Smoke1.png"},
-    "smoke2": {"w":130,"h":119,"src":"../images/Xmas_Smoke2.png"},
-    "stars": {"w":77,"h":110,"src":"../images/Xmas_Stars.png"},
-    "star": {"w":105,"h":119,"src":"../images/Xmas_Combo_Star.png"},
-    "dust": {"w":73,"h":62,"src":"../images/Xmas_Snow_Crystal.png"},
-    "paw": {"w":73,"h":62,"src":"../images/Xmas_Snow_Crystal.png"},
-    "leaf": {"w":64,"h":73,"src":"../images/Xmas_Holly_Sprig.png"}
+    "p1": {"w":131,"h":116,"rim":129,"ax":66.5,"src":"../images/Xmas/Xmas_P1.png"},
+    "p2": {"w":130,"h":134,"rim":130,"ax":65.0,"src":"../images/Xmas/Xmas_P2.png"},
+    "p3": {"w":136,"h":157,"rim":136,"ax":68.0,"src":"../images/Xmas/Xmas_P3.png"},
+    "p4": {"w":136,"h":176,"rim":136,"ax":68.0,"src":"../images/Xmas/Xmas_P4.png"},
+    "p5": {"w":128,"h":134,"rim":126,"ax":63.0,"src":"../images/Xmas/Xmas_P5.png"},
+    "p6": {"w":120,"h":82,"rim":118,"ax":59.0,"src":"../images/Xmas/Xmas_P6.png"},
+    "hit_a": {"w":197,"h":159,"rim":189,"ax":100.5,"src":"../images/Xmas/Xmas_Hit_A.png"},
+    "hit_b": {"w":195,"h":140,"rim":189,"ax":96.5,"src":"../images/Xmas/Xmas_Hit_B.png"},
+    "look": {"w":187,"h":139,"rim":183,"ax":93.5,"src":"../images/Xmas/Xmas_Look.png"},
+    "squash": {"w":174,"h":93,"rim":170,"ax":87.0,"src":"../images/Xmas/Xmas_Squash.png"},
+    "bh1": {"w":158,"h":130,"rim":154,"ax":79.0,"src":"../images/Xmas/Xmas_Bh1.png"},
+    "bh2": {"w":160,"h":151,"rim":155,"ax":79.5,"src":"../images/Xmas/Xmas_Bh2.png"},
+    "bh3": {"w":161,"h":116,"rim":157,"ax":80.5,"src":"../images/Xmas/Xmas_Bh3.png"},
+    "bh4": {"w":159,"h":88,"rim":154,"ax":79.0,"src":"../images/Xmas/Xmas_Bh4.png"},
+    "hole0": {"w":179,"h":77,"rim":171,"ax":91.5,"src":"../images/Xmas/Xmas_Hole0.png"},
+    "hole1": {"w":185,"h":84,"rim":180,"ax":93.0,"src":"../images/Xmas/Xmas_Hole1.png"},
+    "hole2": {"w":184,"h":89,"rim":176,"ax":90.0,"src":"../images/Xmas/Xmas_Hole2.png"},
+    "hole3": {"w":193,"h":103,"rim":189,"ax":96.5,"src":"../images/Xmas/Xmas_Hole3.png"},
+    "hm1": {"w":142,"h":197,"hx":69,"hy":50,"src":"../images/Xmas/Xmas_Hm1.png"},
+    "hm2": {"w":141,"h":185,"hx":71,"hy":61,"src":"../images/Xmas/Xmas_Hm2.png"},
+    "hm3": {"w":166,"h":196,"hx":83,"hy":72,"src":"../images/Xmas/Xmas_Hm3.png"},
+    "hm4": {"w":170,"h":200,"hx":82,"hy":79,"src":"../images/Xmas/Xmas_Hm4.png"},
+    "capy_idle1": {"w":160,"h":193,"src":"../images/Xmas/Xmas_Capy_Idle1.png"},
+    "capy_idle2": {"w":155,"h":196,"src":"../images/Xmas/Xmas_Capy_Idle2.png"},
+    "capy_alert": {"w":177,"h":214,"src":"../images/Xmas/Xmas_Capy_Alert.png"},
+    "bomb_a": {"w":127,"h":137,"src":"../images/Xmas/Xmas_Bomb_A.png"},
+    "boom": {"w":147,"h":115,"src":"../images/Xmas/Xmas_Boom.png"},
+    "smoke1": {"w":142,"h":118,"src":"../images/Xmas/Xmas_Smoke1.png"},
+    "smoke2": {"w":130,"h":119,"src":"../images/Xmas/Xmas_Smoke2.png"},
+    "stars": {"w":77,"h":110,"src":"../images/Xmas/Xmas_Stars.png"},
+    "star": {"w":105,"h":119,"src":"../images/Xmas/Xmas_Combo_Star.png"},
+    "dust": {"w":73,"h":62,"src":"../images/Xmas/Xmas_Snow_Crystal.png"},
+    "paw": {"w":73,"h":62,"src":"../images/Xmas/Xmas_Snow_Crystal.png"},
+    "leaf": {"w":64,"h":73,"src":"../images/Xmas/Xmas_Holly_Sprig.png"}
   };
   const ORIG={};
   if(XMAS_ON) Object.keys(XMAS).forEach(k=>{ORIG[k]=DATA[k]; DATA[k]=XMAS[k];});

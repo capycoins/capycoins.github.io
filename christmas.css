@@ -131,7 +131,7 @@ html.xmas .pill.fill { background: #eaa8a6; }
   left: 0;
   width: 100%;
   height: 112px;
-  background: url("images/Xmas_lights.png") repeat-x 0 0 / 900px auto;
+  background: url("images/Xmas/Xmas_lights.png") repeat-x 0 0 / 900px auto;
   opacity: .92;
   pointer-events: none;
   z-index: 1;
