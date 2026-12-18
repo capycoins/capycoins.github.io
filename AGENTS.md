@@ -86,11 +86,10 @@ All security lives in the database and Edge Functions.
 7. **Do not weaken validation** in `secure_sync_progress` to fix a client bug.
    Fix the client instead.
 
-### Edge Function: `security` (in progress)
+### Edge Function: `security` (replaces direct `secure_sync_progress`)
 
-Goal: stop copies of the site hosted on other domains from earning coins.
-
-How it will work:
+The client no longer calls `secure_sync_progress` directly. All signed-in
+progress saving now goes through this Edge Function:
 
 1. The site calls `supabase.functions.invoke("security", { body: {...} })`
    instead of calling the RPC directly.
@@ -98,10 +97,15 @@ How it will work:
    (`https://capycoins.github.io` and the dev site), checks the user's login
    token, then calls `secure_sync_progress_for(...)`, a wrapper that only the
    service role can run, which calls `secure_sync_progress`.
-3. After the site is updated and tested, direct `EXECUTE` on
-   `secure_sync_progress` is revoked from `authenticated`.
+3. Direct `EXECUTE` on `secure_sync_progress` is revoked from `authenticated`;
+   the only client path to server-awarded coins is via this Edge Function.
 
-Order matters: update the site first, test, then revoke direct access.
+`secure_sync_progress` itself is therefore **deprecated for direct client use**.
+Do not call it from the browser. Legacy functions `add_cents` and
+`sync_progress` remain revoked from `public`, `anon` and `authenticated` and
+must not be used or re-enabled.
+
+Order matters: keep the Edge Function path live before revoking direct access.
 Revoking early stops progress saving for every player.
 
 Limits to remember: an `Origin` check only stops browsers. Scripts can fake the
