@@ -29,8 +29,8 @@ images/           all images, individual .png files
 
 Rules for files:
 
-- Images live in `images/` as individual `.png` files. Event art is named
-  `Xmas_<Name>.png`.
+- Images live in `images/` as individual `.png` files. Christmas art is named
+  `Xmas/Xmas_<Name>.png`.
 - Games are self-contained HTML files in `games/`. Reference shared files with
   relative paths such as `../christmas.js` and `../images/...`.
 - When delivering several changed files as a bundle, keep the repo folder

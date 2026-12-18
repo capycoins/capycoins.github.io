@@ -56,7 +56,7 @@ A temporary seasonal update.
   Stack and Capybara Dash (wintery backgrounds), and a Santa-hat capybara in
   Capybara Clicker.
 - **Site:** snowfall, a Santa hat on the logo and Christmas lights.
-- **Images:** new art is saved as `images/Xmas_<Name>.png`.
+- **Images:** new art is saved as `images/Xmas/Xmas_<Name>.png`.
 
 `christmas.js` turns the event on automatically from **1 December to 6
 January**. It adds an `xmas` class to `<html>` and exposes `window.CapyXmas.on`.
