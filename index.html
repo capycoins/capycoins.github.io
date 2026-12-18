@@ -131,7 +131,7 @@ dialog .row{margin-top:18px}
     <div class="cloud c4" aria-hidden="true"></div>
     <div class="cloud c5" aria-hidden="true"></div>
    <div class="rim" aria-hidden="true"></div>
-   <button class="capy" id="capy" type="button" aria-label="Boop the capybara"><img src="images/Capybara.png" alt=""></button>
+   <button class="capy" id="capy" type="button" aria-label="Boop the capybara"><img id="capyImg" src="images/Capybara.png" alt=""></button>
    <button class="christmas-tree" id="christmasTree" type="button" aria-label="Boop the Christmas tree" hidden><img src="images/Xmas/Xmas_tree.png" alt=""></button>
    <div class="water" aria-hidden="true"></div>
    <span class="steam s1"></span><span class="steam s2"></span><span class="steam s3"></span>
@@ -163,7 +163,9 @@ dialog .row{margin-top:18px}
 const root = document.documentElement;
 const mb = document.getElementById('mode');
 
-const $=id=>document.getElementById(id),scene=$('scene'),capy=$('capy'),christmasTree=$('christmasTree'),christmasLights=$('christmasLights'),bubble=$('bubble');
+const $=id=>document.getElementById(id),scene=$('scene'),capy=$('capy'),capyImg=$('capyImg'),christmasTree=$('christmasTree'),christmasLights=$('christmasLights'),bubble=$('bubble');
+const CAPY_NORMAL='images/Capybara.png',CAPY_XMAS='images/Xmas/Xmas_Capybara.png';
+capyImg.onerror=function(){if(capyImg.getAttribute('src')===CAPY_XMAS){capyImg.onerror=null;capyImg.src=CAPY_NORMAL;}};
 function christmasMessage(now=new Date()){
  const year=now.getFullYear(),month=now.getMonth(),day=now.getDate();
  if(month!==11||day>25)return 'wait till next year';
@@ -171,7 +173,8 @@ function christmasMessage(now=new Date()){
  const days=Math.round((Date.UTC(year,11,25)-Date.UTC(year,month,day))/86400000);
  return days+' day'+(days===1?'':'s')+' till Christmas';
 }
-function updateChristmasTree(){const show=!!(window.CapyXmas&&window.CapyXmas.on);christmasTree.hidden=!show;christmasLights.hidden=!show;scene.classList.toggle('has-christmas',show);}
+function updateChristmasTree(){const show=!!(window.CapyXmas&&window.CapyXmas.on);christmasTree.hidden=!show;christmasLights.hidden=!show;scene.classList.toggle('has-christmas',show);
+ const want=show?CAPY_XMAS:CAPY_NORMAL;if(capyImg.getAttribute('src')!==want)capyImg.src=want;}
 updateChristmasTree();addEventListener('focus',updateChristmasTree);document.addEventListener('visibilitychange',updateChristmasTree);setInterval(updateChristmasTree,60000);
 addEventListener('capyxmaschange',updateChristmasTree);
 function setNote(){
