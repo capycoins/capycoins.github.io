@@ -24,7 +24,7 @@ body{
     radial-gradient(circle at 20% 20%, rgba(255,183,197,.35) 0 2px, transparent 3px) 0 0/46px 46px,
     radial-gradient(circle at 70% 70%, rgba(255,224,138,.45) 0 2px, transparent 3px) 0 0/46px 46px,
     linear-gradient(180deg,#fff0dc 0%,#ffe3cf 55%,#ffd3c0 100%);
-  background-attachment:fixed;
+  background-attachment:scroll;
   -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
 }
 a{color:inherit}
@@ -134,8 +134,8 @@ canvas{aspect-ratio:640/520; touch-action:none}
   var GRAV=1500, STEP=1/120, MAXV=1400, COOLDOWN=.45, OVER_AFTER=2.2, MEGA=60;
   var $=function(id){return document.getElementById(id)};
   var cv=$('cv'), ctx=cv.getContext('2d'), stage=$('stage'), ov=$('ov');
-  var dpr=Math.min(window.devicePixelRatio||1,2);
-  cv.width=W*dpr; cv.height=H*dpr; ctx.scale(dpr,dpr);
+  var dpr=Math.min(window.devicePixelRatio||1,1.5); // capped at 1.5 for performance
+  cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
 
   /* ---------- sprites + fruit table (smallest to biggest) ---------- */
   var img={}, loaded=0, total=0;
@@ -409,6 +409,7 @@ canvas{aspect-ratio:640/520; touch-action:none}
   }
 
   function frame(now){
+    if(document.hidden){ requestAnimationFrame(frame); return; }
     var dt=Math.min((now-last)/1000||0,.05); last=now;
     if(loaded===total){ if(state==='run') update(dt); draw(dt); }
     requestAnimationFrame(frame);

@@ -24,7 +24,7 @@ body{
     radial-gradient(circle at 20% 20%, rgba(255,183,197,.35) 0 2px, transparent 3px) 0 0/46px 46px,
     radial-gradient(circle at 70% 70%, rgba(255,224,138,.45) 0 2px, transparent 3px) 0 0/46px 46px,
     linear-gradient(180deg,#fff0dc 0%,#ffe3cf 55%,#ffd3c0 100%);
-  background-attachment:fixed;
+  background-attachment:scroll;
   -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
 }
 a{color:inherit}
@@ -121,8 +121,8 @@ canvas{display:block; width:100%; height:auto; aspect-ratio:900/300}
   var W=900, H=300, GROUND=250;
   var $=function(id){return document.getElementById(id)};
   var cv=$('cv'), ctx=cv.getContext('2d'), stage=$('stage'), ov=$('ov'), toast=$('toast');
-  var dpr=Math.min(window.devicePixelRatio||1,2);
-  cv.width=W*dpr; cv.height=H*dpr; ctx.scale(dpr,dpr);
+  var dpr=Math.min(window.devicePixelRatio||1,1.5); // capped at 1.5 for performance
+  cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
   var reduce=window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- sprites ---------- */
@@ -328,6 +328,7 @@ canvas{display:block; width:100%; height:auto; aspect-ratio:900/300}
 
   /* ---------- loop ---------- */
   function frame(now){
+    if(document.hidden){requestAnimationFrame(frame); return;}
     var dt=Math.min((now-last)/1000||0,.05); last=now;
     if(loaded===total){
       if(state==='run') update(dt);

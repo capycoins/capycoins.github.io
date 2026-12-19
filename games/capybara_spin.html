@@ -199,7 +199,8 @@ canvas{aspect-ratio:640/520; touch-action:none}
 
  /* wheel */
  const cv=$('cv'),ctx=cv.getContext('2d'),W=470,CX=W/2,R=205;
- const dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=W*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ const dpr=Math.min(devicePixelRatio||1,1.5); // capped at 1.5 for performance
+ cv.width=W*dpr;cv.height=W*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
  const capyImg=new Image();capyImg.src=CAPY.src;
  let theta=0,spinning=false,anim=null,lastSlice=0,bump=0,T=0,confetti=[];
  function draw(){
@@ -234,6 +235,7 @@ canvas{aspect-ratio:640/520; touch-action:none}
  const reduce=matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  let last=0;
  function frame(now){
+  if(document.hidden){requestAnimationFrame(frame); return;}
   const dt=Math.min((now-last)/1000||0,.05);last=now;T+=dt;bump=Math.max(0,bump-dt*5);
   if(anim){
    const k=Math.min(1,(now-anim.t0)/anim.dur),e=1-Math.pow(1-k,4);

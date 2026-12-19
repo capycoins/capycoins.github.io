@@ -24,7 +24,7 @@ body{
     radial-gradient(circle at 20% 20%, rgba(255,183,197,.35) 0 2px, transparent 3px) 0 0/46px 46px,
     radial-gradient(circle at 70% 70%, rgba(255,224,138,.45) 0 2px, transparent 3px) 0 0/46px 46px,
     linear-gradient(180deg,#fff0dc 0%,#ffe3cf 55%,#ffd3c0 100%);
-  background-attachment:fixed;
+  background-attachment:scroll;
   -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
 }
 a{color:inherit}
@@ -347,7 +347,8 @@ canvas{aspect-ratio:640/520; touch-action:none}
   const W=640, H=520, WATER=300, SX=110, SY=WATER-DATA.line[1];
   const BX=SX+DATA.line[0], BY=WATER, TIP_Y=SY+120;       // bobber rest spot + rod tip height
   const cv=$('cv'), ctx=cv.getContext('2d'), stage=$('stage'), ov=$('ov'), msgEl=$('msg');
-  const dpr=Math.min(window.devicePixelRatio||1,2); cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
+  const dpr=Math.min(window.devicePixelRatio||1,1.5); // capped at 1.5 for performance
+  cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
   const FR={}, IM={};
   Object.keys(DATA.frames).forEach(k=>{const i=new Image(); i.src=DATA.frames[k].src; FR[k]=i;});
   Object.keys(DATA.sprites).forEach(k=>{const i=new Image(); i.src=DATA.sprites[k].src; IM[k]=i;});
@@ -518,6 +519,7 @@ canvas{aspect-ratio:640/520; touch-action:none}
   /* ---------- loop + input ---------- */
   let last=0, acc=0;
   function loop(now){
+    if(document.hidden){requestAnimationFrame(loop); return;}
     acc+=Math.min(now-last||0,100); last=now;
     while(acc>=1000/60){update(1/60); acc-=1000/60;}
     draw(); requestAnimationFrame(loop);

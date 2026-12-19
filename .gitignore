@@ -25,3 +25,6 @@ build/
 npm-debug.log*
 .env
 .env.local
+
+#Cline
+.clineignore

@@ -24,7 +24,7 @@ body{
     radial-gradient(circle at 20% 20%, rgba(255,183,197,.35) 0 2px, transparent 3px) 0 0/46px 46px,
     radial-gradient(circle at 70% 70%, rgba(255,224,138,.45) 0 2px, transparent 3px) 0 0/46px 46px,
     linear-gradient(180deg,#fff0dc 0%,#ffe3cf 55%,#ffd3c0 100%);
-  background-attachment:fixed;
+  background-attachment:scroll;
   -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
 }
 a{color:inherit}
@@ -212,7 +212,7 @@ canvas{aspect-ratio:640/520; touch-action:none}
   const BASE_X=CAPY_X+csp.ocx*CS, BASE_Y=CAPY_Y+csp.otop*CS;   // top-centre of the orange on its head
 
   const cv=$('cv'), ctx=cv.getContext('2d'), stage=$('stage'), ov=$('ov');
-  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const dpr=Math.min(window.devicePixelRatio||1,1.5); // capped at 1.5 for performance
   cv.width=W*dpr; cv.height=H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0);
 
   /* ---------- state ---------- */
@@ -397,6 +397,7 @@ canvas{aspect-ratio:640/520; touch-action:none}
   /* ---------- loop + input ---------- */
   let last=0, acc=0;
   function loop(now){
+    if(document.hidden){requestAnimationFrame(loop); return;}
     acc+=Math.min(now-last||0,100); last=now;
     while(acc>=1000/60){update(); acc-=1000/60;}
     draw(); requestAnimationFrame(loop);
