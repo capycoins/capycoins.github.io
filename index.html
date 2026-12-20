@@ -167,14 +167,39 @@ const $=id=>document.getElementById(id),scene=$('scene'),capy=$('capy'),capyImg=
 const CAPY_NORMAL='images/Capybara.png',CAPY_XMAS='images/Xmas/Xmas_Capybara.png';
 capyImg.onerror=function(){if(capyImg.getAttribute('src')===CAPY_XMAS){capyImg.onerror=null;capyImg.src=CAPY_NORMAL;}};
 function christmasMessage(now=new Date()){
- const year=now.getFullYear(),month=now.getMonth(),day=now.getDate();
+ var year=now.getFullYear(),month=now.getMonth(),day=now.getDate();
  if(month!==11||day>25)return 'wait till next year';
- if(day===25)return 'Happy christmas!';
- const days=Math.round((Date.UTC(year,11,25)-Date.UTC(year,month,day))/86400000);
+ if(day===25){var key=getPresentClaimKey();try{if(localStorage.getItem(key))return '🎁 Present already claimed!';}catch(e){}return '🎁 Open the present for 100 capycoins!';}
+ var days=Math.round((Date.UTC(year,11,25)-Date.UTC(year,month,day))/86400000);
  return days+' day'+(days===1?'':'s')+' till Christmas';
 }
-function updateChristmasTree(){const show=!!(window.CapyXmas&&window.CapyXmas.on);christmasTree.hidden=!show;christmasLights.hidden=!show;scene.classList.toggle('has-christmas',show);
- const want=show?CAPY_XMAS:CAPY_NORMAL;if(capyImg.getAttribute('src')!==want)capyImg.src=want;}
+function isPresentDay(d){return d.getMonth()===11&&d.getDate()===25;}
+function getPresentClaimKey(){var d=new Date();return 'capy_xmas_present_'+d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function awardPresentCoins(){
+ var key=getPresentClaimKey();
+ try{if(localStorage.getItem(key))return false;}catch(e){return false;}
+ localStorage.setItem(key,'1');
+ var w={total:0,clicks:0,best:0,days:{},games:{}};
+ try{var s=JSON.parse(localStorage.getItem('capycoins_wallet_v1')||'null');
+  if(s&&typeof s.total==='number'){
+   w.total=Math.floor(s.total)+10000;
+   w.clicks=s.clicks||0;w.best=s.best||0;w.days=s.days||{};w.games=s.games||{};
+  }}catch(e){}
+ try{localStorage.setItem('capycoins_wallet_v1',JSON.stringify(w));}catch(e){return false;}
+ window.dispatchEvent(new Event('capy-wallet-changed'));
+ return true;
+}
+function updateChristmasTree(){
+ var show=!!(window.CapyXmas&&window.CapyXmas.on);
+ christmasTree.hidden=!show;christmasLights.hidden=!show;scene.classList.toggle('has-christmas',show);
+ var want=show?CAPY_XMAS:CAPY_NORMAL;if(capyImg.getAttribute('src')!==want)capyImg.src=want;
+ var present=isPresentDay(new Date());
+ christmasTree.classList.toggle('present',present);
+ if(present){christmasTree.setAttribute('aria-label','Open the Christmas present');}
+ else{christmasTree.setAttribute('aria-label','Boop the Christmas tree');}
+ var ti=christmasTree.querySelector('img');
+ if(ti){ti.src=present?'images/Xmas/Xmas_present.png':'images/Xmas/Xmas_tree.png';ti.alt=present?'Christmas present':'Christmas tree';}
+}
 updateChristmasTree();addEventListener('focus',updateChristmasTree);document.addEventListener('visibilitychange',updateChristmasTree);setInterval(updateChristmasTree,60000);
 addEventListener('capyxmaschange',updateChristmasTree);
 function setNote(){
@@ -217,7 +242,24 @@ function boop(e,target=capy,message=null){
  clearTimeout(hideT);hideT=setTimeout(()=>{bubble.classList.remove('show','tree-message');},2400);
 }
 capy.addEventListener('pointerdown', (e) => {if (e.button !== 0) return;e.preventDefault();boop(e);});
-christmasTree.addEventListener('click',e=>boop(e,christmasTree,christmasMessage()));
+christmasTree.addEventListener('click',function(e){
+ var isPresent=isPresentDay(new Date());
+ boop(e,christmasTree,isPresent?'🎁 100 capycoins! 🎉':'🎄 '+christmasMessage());
+ if(isPresent){
+  if(awardPresentCoins()){
+   var particles=scene.querySelectorAll('.tree-particle');
+   for(var i=0;i<12;i++){
+    var p=document.createElement('span');p.className='tree-particle';
+    p.src=['images/Xmas/Xmas_Candy_Cane.png','images/Xmas/Xmas_tree.png'][i%2];
+    p.style.left='50%';p.style.top='50%';
+    p.style.setProperty('--dx',(Math.random()*120-60)+'px');
+    p.style.setProperty('--dy',(Math.random()*100-50)+'px');
+    p.style.setProperty('--r',(Math.random()*200-100)+'deg');
+    scene.appendChild(p);setTimeout(function(pp){setTimeout(function(){pp.remove();},800);},i*60,p);
+   }
+  }
+ }
+});
 addEventListener('pointermove',e=>{const s=document.documentElement.style;s.setProperty('--mx',(e.clientX/innerWidth*2-1).toFixed(2));s.setProperty('--my',(e.clientY/innerHeight*2-1).toFixed(2));});
 </script><script>
 /* sign in / sign up window + header buttons (uses handleSignIn / handleSignUp / handleSignOut from auth.js) */
