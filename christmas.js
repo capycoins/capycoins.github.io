@@ -274,10 +274,12 @@
       return;
     }
 
-    if (!document.body) {
-      document.addEventListener('DOMContentLoaded', update, { once: true });
+    // Wait until the full page (including main stylesheets) has loaded
+    if (document.readyState !== 'complete') {
+      window.addEventListener('load', update, { once: true });
       return;
     }
+
     if (seasonalUpdatePending) return;
 
     seasonalUpdatePending = true;
@@ -288,6 +290,7 @@
       addLights();
       addSnow();
       updateGameEvent(true);
+      updateHeaderCutouts(); // Run once after both layers are added
     }).catch(error => {
       seasonalUpdatePending = false;
       console.error(error);
@@ -298,8 +301,9 @@
   setInterval(update, 60000);
   addEventListener('focus', update);
   addEventListener('resize', updateHeaderCutouts);
-  addEventListener('load', updateHeaderCutouts, { once: true });
-  document.fonts?.ready.then(updateHeaderCutouts);
+  addEventListener('load', () => {
+    document.fonts?.ready.then(updateHeaderCutouts);
+  }, { once: true });
   addEventListener('storage', event => {
     if (event.key !== overrideKey) return;
     override = event.newValue === 'on' || event.newValue === 'off' ? event.newValue : null;
